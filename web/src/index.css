@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@source "../../shared";
+
+@theme {
+  --color-saffron-50: #fff7ed;
+  --color-saffron-100: #ffedd5;
+  --color-saffron-500: #ea580c;
+  --color-saffron-600: #c2410c;
+  --color-saffron-700: #9a3412;
+  --color-saffron-900: #431407;
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Tamil", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: #fff7ed;
+  color: #1c1917;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.pulse-ring { animation: pulse-ring 1.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+.pulse-ring.delay { animation-delay: 0.8s; }
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+.wave-bar { animation: wave 0.9s ease-in-out infinite; transform-origin: center; }
+
+@keyframes flash-border {
+  0%, 100% { box-shadow: inset 0 0 0 14px #fde047; }
+  50% { box-shadow: inset 0 0 0 14px transparent; }
+}
+.flash-border { animation: flash-border 0.9s steps(1) infinite; }
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+.breathe { animation: breathe 2.4s ease-in-out infinite; }
+
+@keyframes slide-in {
+  from { transform: translateY(-8px); opacity: 0; background: #fef9c3; }
+  to { transform: none; opacity: 1; }
+}
+.slide-in { animation: slide-in 0.5s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring, .wave-bar, .breathe, .flash-border { animation: none; }
+}

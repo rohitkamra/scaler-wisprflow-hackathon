@@ -1,0 +1,62 @@
+# Pending work and future features
+
+## A. To finish the current prototype
+
+### 1. API keys (in `.env`, never commit it)
+| Key | Status | What it unlocks |
+|---|---|---|
+| `SARVAM_API_KEY` | ⏳ User has the key, needs to paste it into `.env` | Real Indian-language speech-to-text with **automatic language detection**, warm female Sarvam voice in all 11 languages, offline clip recorded in the Sarvam voice |
+| `OPENAI_API_KEY` | ⏳ Not added | AI judgment (can raise risk, understands paraphrases and dialects better), English translation of the elder's words in alerts, AI-written family summary, translations for gu/kn/ml/pa/or, transcription fallback |
+
+- No SDK needed: the app calls both APIs over HTTPS with `fetch` (`server/speech.js`, `server/ai.js`).
+- After editing `.env`, restart the server (`npm run phone`, or `npm start`).
+- Model names are configurable: `SARVAM_STT_MODEL` (default `saarika:v2.5`), `SARVAM_TTS_MODEL` (`bulbul:v2`), `SARVAM_TTS_SPEAKER` (`anushka`), `OPENAI_MODEL` (`gpt-5-mini`). Check Sarvam's dashboard for the newest versions and update these if needed.
+
+### 2. Verify with real keys and devices (not yet tested)
+- [ ] Sarvam STT/TTS calls succeed with the real key (field names and model versions match the current API).
+- [ ] OpenAI JSON judgment works end to end; check its latency (aim < 4 s, or the "एक पल…" filler plays).
+- [ ] Speaking into a real phone microphone: VAD thresholds, the 1.5 s end-of-speech, the low-volume detection.
+- [ ] Barge-in on a real phone speaker (echo must not interrupt Saathi).
+- [ ] Telugu / Tamil / Bengali voices on the phone.
+- [ ] T5 with a real loud TV in the background.
+- [ ] T10 with real airplane mode on a phone (service worker cached the app).
+- [ ] iPhone Safari (autoplay, voices, mic permission).
+
+### 3. Small gaps in the current build
+- [ ] **Public HTTPS link** for demos away from home Wi-Fi (Cloudflare Tunnel needs `brew install cloudflared`), or deploy to Render/Railway/Fly.io.
+- [ ] PWA icon is SVG only; add 192/512 px PNG icons for older Android launchers.
+- [ ] "Call [elder]" needs the elder's phone number, entered in Setup.
+- [ ] Family dashboard has no login. Anyone with the link can see alerts (fine for a demo, not for real use).
+- [ ] Single elder / single family. No multi-user accounts yet.
+- [ ] Gujarati, Kannada, Malayalam, Punjabi, Odia phrases come from AI translation. Write native, reviewed templates.
+- [ ] Have a native speaker review all Telugu/Tamil/Marathi/Bengali phrases.
+
+## B. Future features (roadmap)
+
+### Protection
+- **Real alerts:** WhatsApp Business API / SMS / push notifications to family instead of the simulated preview.
+- **Real outbound check-in calls** to basic phones (Exotel/Twilio voice + Sarvam voice) for elders without smartphones.
+- **Android companion app:** detect an incoming call from an unknown number and show a "Ruko, Pehle Poocho" bubble after it ends; screen SMS for scam links.
+- **Voice-clone / relative-in-trouble check:** a family "safe word" Saathi can ask about.
+- **Scam number lookup:** check the caller's number against reported scam databases; one-tap report to cybercrime.gov.in / Chakshu.
+- **Bank freeze helper:** after URGENT, guide the family through 1930 + bank fraud lines + a checklist of what to tell them.
+- **Multiple family members** with escalation (if Rahul doesn't respond in 5 min, alert Priya).
+
+### Intelligence
+- Learn new scam scripts from reported alerts (with consent), and update `redflags.json` centrally.
+- Confidence-aware STT: use word-level confidence from Sarvam to trigger "did you say…?" more precisely.
+- Streaming STT/TTS for faster replies (< 2 s).
+- Fully offline on-device rules (run `rules.js` in the browser) so even offline it can give a basic verdict, not just the generic clip.
+
+### Experience
+- Saathi remembers past calls ("the same courier people called you on Monday").
+- Daily 30-second "scam of the week" awareness tip in the elder's language.
+- Large-print family contact card and 1930 sticker for the fridge (printable).
+- Dashboard analytics: scam types per month, check-in streaks.
+
+### Engineering
+- Auth for the family dashboard; per-family data isolation.
+- Postgres instead of SQLite for multi-user hosting.
+- WebSockets/SSE instead of 3-second polling.
+- End-to-end browser tests (Playwright) for T1–T10, plus CI on GitHub Actions.
+- Error monitoring and latency metrics per provider.

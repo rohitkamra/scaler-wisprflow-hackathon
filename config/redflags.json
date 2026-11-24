@@ -1,0 +1,109 @@
+{
+  "_comment": "Keywords are matched against normalised text (lower-case, punctuation removed, nukta/ZWJ stripped, chandrabindu -> anusvara). Plain Latin entries match whole words; Indic entries match as substrings; entries starting with 're:' are regular expressions.",
+  "categories": {
+    "AUTHORITY": [
+      "police", "polis", "pulis", "cbi", "c b i", "ed officer", "ed se", "ed department", "enforcement directorate", "crime branch", "cyber cell", "cyber crime", "cybercrime", "trai", "customs", "custom department", "rbi", "reserve bank", "income tax", "it department", "judge", "court", "narcotics", "ncb", "inspector", "officer", "daroga", "thana", "bank", "bank manager", "sbi", "hdfc", "icici", "kyc", "electricity department", "bijli vibhag", "bijli wale", "telecom department", "dot", "government",
+      "पुलिस", "पोलिस", "पोलीस", "सीबीआई", "क्राइम ब्रांच", "साइबर सेल", "साइबर क्राइम", "कस्टम", "आरबीआई", "रिज़र्व बैंक", "रिजर्व बैंक", "इनकम टैक्स", "आयकर", "जज", "कोर्ट", "अदालत", "न्यायालय", "नारकोटिक्स", "थाना", "थाने", "दरोगा", "इंस्पेक्टर", "अफसर", "ऑफिसर", "अधिकारी", "बैंक", "बँक", "केवाईसी", "बिजली विभाग", "ट्राई",
+      "పోలీస్", "పోలీసు", "సీబీఐ", "బ్యాంక్", "బ్యాంకు", "కోర్టు", "కస్టమ్స్", "ఆఫీసర్", "ఇన్‌కమ్ టాక్స్", "జడ్జి",
+      "போலீஸ்", "காவல்", "வங்கி", "பேங்க்", "சிபிஐ", "கோர்ட்", "நீதிமன்ற",
+      "পুলিশ", "ব্যাংক", "ব্যাঙ্ক", "সিবিআই", "আদালত", "কোর্ট",
+      "પોલીસ", "બેંક", "ಪೊಲೀಸ್", "ಬ್ಯಾಂಕ್", "പോലീസ്", "ബാങ്ക്", "ਪੁਲਿਸ", "ਬੈਂਕ", "ପୋଲିସ", "ବ୍ୟାଙ୍କ"
+    ],
+    "COURIER": [
+      "fedex", "fed ex", "courier", "curier", "parcel", "parsal", "package", "dhl", "bluedart", "blue dart", "drugs", "drug", "mdma",
+      "कूरियर", "कुरियर", "कोरियर", "पार्सल", "पारसल", "ड्रग्स", "ड्रग", "फेडेक्स", "पैकेज",
+      "కొరియర్", "పార్సెల్", "పార్సిల్", "డ్రగ్స్", "கூரியர்", "பார்சல்", "போதைப்பொருள்", "কুরিয়ার", "পার্সেল", "ড্রাগ", "કુરિયર", "પાર્સલ", "ಕೊರಿಯರ್", "ಪಾರ್ಸೆಲ್", "കൊറിയർ", "പാഴ്സൽ", "ਕੋਰੀਅਰ", "ਪਾਰਸਲ"
+    ],
+    "THREAT": [
+      "arrest", "arrested", "warrant", "fir", "f i r", "money laundering", "laundering", "aadhaar misuse", "aadhar misuse", "case filed", "case darj", "case file", "jail", "giraftar", "giraftaar", "griftar", "hawala", "terror", "terrorist", "illegal", "summon", "summons", "block ho jayega", "band ho jayega", "disconnect", "suspend",
+      "re:aadha+r (se|ka|card se) .{0,20}(galat|misuse|fraud|laundering|case|illegal)",
+      "गिरफ्तार", "गिरफ़्तार", "गिरफ्तारी", "अरेस्ट", "वारंट", "एफआईआर", "मनी लॉन्ड्रिंग", "मनी लांड्रिंग", "लॉन्ड्रिंग", "जेल", "केस दर्ज", "केस", "मुकदमा", "हवाला", "समन", "बंद हो जाएगा", "ब्लॉक",
+      "అరెస్ట్", "జైలు", "కేసు", "వారెంట్", "మనీ లాండరింగ్", "கைது", "ஜெயில்", "சிறை", "வழக்கு", "গ্রেফতার", "গ্রেপ্তার", "জেল", "মামলা", "ધરપકડ", "ಬಂಧನ", "അറസ്റ്റ്", "ਗ੍ਰਿਫਤਾਰ", "ଗିରଫ"
+    ],
+    "DIGITAL_ARREST": [
+      "digital arrest", "virtual arrest", "online arrest", "digitally arrested", "digital arest",
+      "डिजिटल अरेस्ट", "डिजिटल गिरफ्तारी", "वर्चुअल अरेस्ट", "ऑनलाइन अरेस्ट",
+      "డిజిటల్ అరెస్ట్", "వర్చువల్ అరెస్ట్", "டிஜிட்டல் அரெஸ்ட்", "டிஜிட்டல் கைது", "ডিজিটাল অ্যারেস্ট", "ডিজিটাল গ্রেফতার"
+    ],
+    "MONEY": [
+      "transfer", "pay", "payment", "send money", "safe account", "rbi account", "verification account", "security deposit", "deposit", "upi", "paytm", "phonepe", "phone pe", "gpay", "google pay", "paisa", "paise", "paisay", "paiso", "paisaa", "pesa", "rupees", "rupaye", "rupay", "rupee", "lakh", "lakhs", "hazaar", "hazar", "re:\\bmoney\\b(?! launder)", "cash", "bhejo", "bhejne", "bhej do", "bhejiye", "jama karo", "jama kijiye", "processing fee", "charges", "penalty", "re:fine (pay|bharo|bharna|dena|bhejo|lagega)", "re:pay (a |the )?fine", "re:(rs|inr|₹) ?[0-9]",
+      "पैसे", "पैसा", "पइसा", "पइसो", "पीसा", "रुपये", "रुपए", "रुपया", "लाख", "हज़ार", "हजार", "भेजो", "भेजने", "भेज दो", "भेजिए", "भेजें", "ट्रांसफर", "जुर्माना", "फाइन", "यूपीआई", "जमा कर", "जमा करा", "पेमेंट", "डिपॉजिट", "सेफ अकाउंट", "पैसों",
+      "డబ్బు", "డబ్బులు", "రూపాయలు", "పంపండి", "పంపమన్నారు", "ట్రాన్స్‌ఫర్", "ట్రాన్స్ఫర్", "జరిమానా", "லட்சம்", "பணம்", "ரூபாய்", "அனுப்ப", "টাকা", "পাঠান", "পাঠাতে", "লাখ", "પૈસા", "રૂપિયા", "ಹಣ", "ದುಡ್ಡು", "ರೂಪಾಯಿ", "പണം", "രൂപ", "ਪੈਸੇ", "ਰੁਪਏ", "ଟଙ୍କା"
+    ],
+    "CREDENTIALS": [
+      "otp", "o t p", "pin", "upi pin", "atm pin", "cvv", "password", "passcode", "card number", "card details", "expiry date", "net banking",
+      "ओटीपी", "ओ टी पी", "पिन", "पासवर्ड", "सीवीवी", "कार्ड नंबर",
+      "ఓటీపీ", "ఓటిపి", "పిన్", "పాస్‌వర్డ్", "ஓடிபி", "பின் நம்பர்", "கடவுச்சொல்", "ওটিপি", "পিন", "পাসওয়ার্ড", "ઓટીપી", "ಒಟಿಪಿ", "ഒടിപി", "ਓਟੀਪੀ"
+    ],
+    "REMOTE_APP": [
+      "anydesk", "any desk", "teamviewer", "team viewer", "quicksupport", "quick support", "apk", "screen share", "screen sharing", "share screen", "share your screen", "download this app", "download the app", "install the app", "install this app", "app download", "download karo", "download kijiye", "install karo", "install kijiye", "app install", "click the link", "click on the link", "link pe click", "link par click", "link bheja", "link bheji",
+      "एनीडेस्क", "टीमव्यूअर", "ऐप डाउनलोड", "एप डाउनलोड", "ऐप इंस्टॉल", "डाउनलोड करो", "डाउनलोड कीजिए", "डाउनलोड करें", "स्क्रीन शेयर", "लिंक पर क्लिक", "लिंक पे क्लिक", "लिंक भेजा", "लिंक भेजी", "एपीके",
+      "యాప్ డౌన్‌లోడ్", "యాప్ డౌన్లోడ్", "డౌన్‌లోడ్ చేయ", "ఎనీడెస్క్", "లింక్ క్లిక్", "ஆப் டவுன்லோட்", "டவுன்லோட் செய்ய", "অ্যাপ ডাউনলোড", "ডাউনলোড কর"
+    ],
+    "ISOLATION": [
+      "dont tell anyone", "don t tell anyone", "do not tell anyone", "not to tell anyone", "tell no one", "keep it secret", "keep this secret", "secret", "stay on video call", "stay on the video call", "stay on the call", "stay on call", "dont cut the call", "don t cut the call", "do not cut the call", "don t disconnect", "dont disconnect", "do not disconnect", "don t hang up", "dont hang up", "do not hang up", "keep the camera on",
+      "re:kisi ?(ko|se) (bhi )?(mat|nahi|nahin|na|nai) (batana|batao|bata|bolna|bolo|kehna|kahna)",
+      "re:video call (pe|par|pr|mein|me) (hi )?(rehna|rahna|raho|rahiye|rahe|rahen|bane|bana|baithe)",
+      "re:(call|phone|fon) (mat|nahi|na) (kaatna|katna|kaato|kato|kaatiye|band karna)",
+      "re:किसी (को|से) (भी )?(मत|नहीं|ना|न) (बता|बोल|कह)",
+      "re:वीडियो कॉल (पे|पर|में) (ही )?(रहना|रहो|रहिए|रहें|बने|बैठे)",
+      "re:(फोन|कॉल) (मत|नहीं|ना|न) (काट|बंद)",
+      "गुप्त रख", "सीक्रेट",
+      "ఎవరికీ చెప్పవద్దు", "ఎవరికీ చెప్పొద్దు", "ఎవరికీ చెప్పకండి", "ఎవరికి చెప్పొద్దు", "వీడియో కాల్‌లో ఉండ", "వీడియో కాల్లో ఉండ", "కాల్ కట్ చేయొద్దు",
+      "யாரிடமும் சொல்ல", "யாருக்கும் சொல்ல", "வீடியோ காலில் இரு", "কাউকে বলবেন না", "কাউকে বলো না", "ভিডিও কলে থাক", "કોઈને કહેતા નહીં", "ಯಾರಿಗೂ ಹೇಳಬೇಡಿ", "ആരോടും പറയരുത്", "ਕਿਸੇ ਨੂੰ ਨਾ ਦੱਸ"
+    ],
+    "ALREADY_LOST": [
+      "re:\\bbhej (diye|diya|di|chuka|chuki|diye hain|diya hai)\\b",
+      "re:\\b(transfer|pay|payment|jama) kar (diye|diya|di|chuka|chuki)\\b",
+      "re:\\b(otp|pin|password|cvv) (bata|de|bol) (diya|di|diye|chuka|chuki)\\b",
+      "re:\\b(paise|paisa|rupaye|lakh|hazaar|hazar) (de|bhej) (diye|diya|di)\\b",
+      "re:\\bi (have |had |already )?(sent|paid|transferred) (the |my |him |her |them |rs|money|[0-9]|one |two |three |five |ten |fifty |a lakh|lakh|thousand|it |that |everything|all )",
+      "re:\\bi ve (sent|paid|transferred|given|shared)\\b",
+      "re:\\b(i|we) (already )?(gave|shared|told) (them |him |her )?(the |my )?(otp|pin|password|cvv)\\b",
+      "re:भेज (दिए|दिया|दी|चुका|चुकी)",
+      "re:(ट्रांसफर|पे|पेमेंट|जमा) कर (दिए|दिया|दी|चुका|चुकी)",
+      "re:(ओटीपी|otp|पिन|pin|पासवर्ड) (बता|दे|बोल) (दिया|दी|दिए|चुका|चुकी)",
+      "re:(पैसे|पैसा|रुपये|लाख|हजार|हज़ार) (दे|भेज) (दिए|दिया|दी)",
+      "పంపాను", "పంపేశాను", "పంపించాను", "ఇచ్చేశాను", "చెప్పేశాను", "ట్రాన్స్‌ఫర్ చేశాను", "re:(otp|ఓటీపీ) చెప్పాను",
+      "அனுப்பிட்டேன்", "அனுப்பினேன்", "கொடுத்துட்டேன்", "கொடுத்தேன்", "পাঠিয়ে দিয়েছি", "দিয়ে দিয়েছি", "পাঠিয়েছি", "મોકલી દીધા", "ಕಳುಹಿಸಿದೆ", "അയച്ചു കൊടുത്തു", "ਭੇਜ ਦਿੱਤੇ"
+    ]
+  },
+  "signals": {
+    "SCAMMER_ON_LINE": [
+      "re:\\b(abhi|abi) (bhi |tak )?(video )?(call|phone|fon|line|lain) (pe|par|pr|mein|me|par hi|pe hi)\\b",
+      "re:\\b(abhi|abi) (bhi )?(woh |wo |vo )?(line|call|video call) (pe|par|mein|me)\\b",
+      "re:\\b(still|currently|right now) on the (video )?(call|line|phone)\\b",
+      "re:\\b(they|he|she|caller) (is|are|re|s)? ?(still )?on the (video )?(call|line|phone)( now)?\\b",
+      "re:\\bcall (chal|chalu) (raha|rahi|hai)\\b",
+      "re:\\bphone (abhi )?(chalu|on) hai\\b",
+      "re:अभी (भी |तक )?(वो |वह )?(वीडियो )?(कॉल|फोन|लाइन) (पे|पर|में)",
+      "re:(कॉल|फोन) (चल|चालू) (रहा|रही|है)",
+      "re:ఇంకా (వీడియో )?కాల్(లో|లోనే)", "లైన్‌లో ఉన్నారు", "లైన్లో ఉన్నారు",
+      "re:இன்னும் (வீடியோ )?(கால்|லைன்)", "re:এখনও (ভিডিও )?(কলে|লাইনে)"
+    ],
+    "INSIST": [
+      "showed me", "show me", "sent me", "id card", "identity card", "uniform", "genuine", "real police", "real officer", "asli", "asal", "sach mein", "sachme", "sach me", "official letter", "letterhead", "stamp", "seal", "photo bheji", "warrant bheja", "fir bheji", "fir dikhaya", "fir dikhayi", "warrant dikhaya", "dikhaya", "dikhayi",
+      "दिखाया", "दिखाई", "असली", "सच में", "आईडी कार्ड", "वर्दी", "मुहर", "चिट्ठी भेजी",
+      "చూపించారు", "నిజమైన", "నిజంగా", "ఐడీ కార్డ్", "காட்டினார்", "உண்மையான", "দেখিয়েছে", "আসল"
+    ],
+    "DISTRESS": [
+      "dar lag", "darr lag", "dar gaya", "dar gayi", "ghabra", "ghabrahat", "ro rahi", "ro raha", "rona aa", "bachao", "help me", "please help", "scared", "afraid", "frightened", "crying", "panic", "bahut tension", "kya karun", "kya karu", "mar jaunga", "mar jaungi",
+      "डर लग", "डर गया", "डर गई", "घबरा", "रो रही", "रो रहा", "रोना", "बचाओ", "बचा लो", "क्या करूं", "बहुत टेंशन",
+      "భయం", "భయంగా", "ఏడుస్తున్నా", "ఏం చేయాలి", "பயமா", "பயமாக", "அழுகிறேன்", "ভয়", "কাঁদছি", "ડર", "ಭಯ", "പേടി", "ਡਰ"
+    ],
+    "HEARING": [
+      "kya", "kya bola", "kya kaha", "phir se", "fir se", "phirse", "firse", "dobara", "dubara", "repeat", "samjha nahi", "samjhi nahi", "samajh nahi", "sunai nahi", "suna nahi", "what", "pardon", "say again", "say that again", "again please", "didn t hear", "didnt hear", "didn t understand", "slowly",
+      "क्या", "क्या बोला", "क्या कहा", "फिर से", "दोबारा", "समझ नहीं", "सुनाई नहीं", "सुना नहीं", "धीरे",
+      "ఏమిటి", "ఏంటి", "మళ్ళీ చెప్పండి", "మళ్లీ చెప్పండి", "అర్థం కాలేదు", "వినిపించలేదు", "என்ன", "மறுபடியும்", "புரியல", "কী বললে", "আবার বলুন", "বুঝলাম না", "ਫਿਰ ਤੋਂ", "ಮತ್ತೆ ಹೇಳಿ", "വീണ്ടും പറയൂ"
+    ],
+    "IN_SCOPE": [
+      "call", "called", "calling", "caller", "phone", "fon", "mobile", "sms", "message", "msg", "whatsapp", "video", "bola", "boli", "bole", "kaha", "number", "ring", "someone", "somebody", "man", "woman", "aadmi", "aurat", "ladka", "ladki", "koi", "kisi", "unhone", "usne", "bank", "account", "money", "paise", "otp", "grandson", "granddaughter", "son", "daughter", "beta", "beti", "pota", "poti", "nati", "nanhi", "relative", "said", "told", "asked",
+      "कॉल", "फोन", "मोबाइल", "मैसेज", "वीडियो", "बोला", "बोली", "कहा", "नंबर", "आदमी", "औरत", "किसी", "कोई", "उन्होंने", "उसने", "आयो", "बोल्यो", "बेटा", "बेटी", "पोता", "पोती", "नाती",
+      "కాల్", "ఫోన్", "మెసేజ్", "చెప్పారు", "అన్నారు", "ఎవరో", "கால்", "போன்", "மெசேஜ்", "சொன்னார்", "ফোন", "কল", "বলেছে", "ફોન", "ಫೋನ್", "ഫോൺ", "ਫੋਨ", "ଫୋନ"
+    ]
+  },
+  "yes_strong": ["haan", "haa", "haanji", "hanji", "han", "yes", "yeah", "yep", "yup", "avunu", "aunu", "avnu", "aamaa", "aama", "aamam", "hyan", "hya", "sahi", "correct", "right", "bilkul", "zaroor", "jaroor", "please", "हां", "हांजी", "हाँ", "सही", "बिल्कुल", "ज़रूर", "जरूर", "అవును", "ఔను", "హా", "ஆமா", "ஆமாம்", "ஆம்", "হ্যাঁ", "হাঁ", "হ্যা", "ಹೌದು", "അതെ", "ਹਾਂ", "ହଁ", "હા"],
+  "yes_weak": ["ji", "jee", "ho", "ha", "ok", "okay", "theek", "thik", "accha", "achha", "जी", "हो", "हा", "ठीक", "अच्छा", "ओके", "సరే", "சரி", "ঠিক"],
+  "no_strong": ["nahi", "nahin", "nai", "nahee", "no", "nope", "nobody", "nothing", "never", "nako", "illa", "illai", "ledu", "kaadu", "kadu", "vaddu", "naahi", "नहीं", "नही", "नको", "नाही", "లేదు", "కాదు", "వద్దు", "இல்லை", "இல்ல", "வேண்டாம்", "না", "নাহ", "ಇಲ್ಲ", "ബേണ്ട", "ഇല്ല", "ਨਹੀਂ", "નહીં", "ନାହିଁ"],
+  "no_weak": ["na", "naa", "ना", "न", "ନା"]
+}
