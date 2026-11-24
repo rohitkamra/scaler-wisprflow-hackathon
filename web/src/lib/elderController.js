@@ -169,6 +169,8 @@ export class ElderController {
     this.state = res.state;
     this.ui({ card: res.card || null, yesno: !!res.yesno, debug: res.debug || null, lang: res.state.lang, status: res.status });
     this.flushQueue();
+    // Fetch every sentence's voice in parallel so the 2nd sentence doesn't wait for its own download.
+    for (const s of res.say || []) this.speaker.fetchAudio(s.text, s.lang, s.rate ?? 0.9);
     for (const s of res.say || []) {
       const r = await this.sayWithBargeIn(s, g);
       if (g !== this.gen) return;

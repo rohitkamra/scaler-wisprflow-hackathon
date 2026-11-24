@@ -37,26 +37,31 @@ export class Speaker {
     try { this.audio.src = SILENT_WAV; this.audio.play().catch(() => {}); } catch {}
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
   }
-  async fetchAudio(text, lang, rate) {
+  /** Cached by text; the cache holds the in-flight promise so a prefetch and a speak() share one request. */
+  fetchAudio(text, lang, rate) {
     const key = `${lang}|${rate}|${text}`;
     if (this.cache.has(key)) return this.cache.get(key);
-    if (this.tts !== 'sarvam' || !navigator.onLine) return null;
-    try {
-      const r = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, lang, rate }),
-        signal: AbortSignal.timeout(7000),
-      });
-      if (!r.ok) return null;
-      const j = await r.json();
-      if (!j.audio) return null;
-      const src = `data:${j.mime || 'audio/wav'};base64,${j.audio}`;
-      this.cache.set(key, src);
-      return src;
-    } catch {
-      return null;
-    }
+    if (this.tts !== 'sarvam' || !navigator.onLine) return Promise.resolve(null);
+    const p = (async () => {
+      try {
+        const r = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang, rate }),
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!r.ok) return null;
+        const j = await r.json();
+        if (!j.audio) return null;
+        return `data:${j.mime || 'audio/wav'};base64,${j.audio}`;
+      } catch {
+        return null;
+      }
+    })();
+    this.cache.set(key, p);
+    p.then((src) => { if (!src) this.cache.delete(key); }); // don't cache failures
+    if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value);
+    return p;
   }
   /** Resolves 'done' | 'stopped' | 'error'. */
   async speak({ text, lang = 'hi', rate = 0.9 }, { audioSrc = null } = {}) {

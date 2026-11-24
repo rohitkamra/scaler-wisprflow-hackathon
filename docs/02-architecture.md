@@ -37,7 +37,7 @@ flowchart LR
 | Backend | **Node.js + Express** | Same language as frontend; small, readable API |
 | Storage | **SQLite** (`better-sqlite3`) | A single file, no database server to set up. Perfect for a prototype |
 | Speech-to-text | **Sarvam** → OpenAI → browser | Sarvam is built for Indian languages and auto-detects the language |
-| Text-to-speech | **Sarvam** → browser speechSynthesis | Warm Indian female voice; browser voice as fallback |
+| Text-to-speech | **Sarvam** (`bulbul:v3`, voice `priya`) → browser speechSynthesis | Warm Indian female voice; browser voice as fallback |
 | Reasoning | **OpenAI** small fast model, strict JSON | Understands dialects and paraphrases that keyword rules miss |
 
 **Graceful degradation** is a core principle: every external service has a fallback, so the app still works (with less quality) when a key is missing or the network is bad.

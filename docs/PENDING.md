@@ -5,15 +5,17 @@
 ### 1. API keys (in `.env`, never commit it)
 | Key | Status | What it unlocks |
 |---|---|---|
-| `SARVAM_API_KEY` | ⏳ User has the key, needs to paste it into `.env` | Real Indian-language speech-to-text with **automatic language detection**, warm female Sarvam voice in all 11 languages, offline clip recorded in the Sarvam voice |
+| `SARVAM_API_KEY` | ✅ Added and verified (Hindi + Telugu speech-to-text with auto language detection, `bulbul:v3` voice `priya`) | Real Indian-language speech-to-text with **automatic language detection**, warm female Sarvam voice in all 11 languages, offline clip recorded in the Sarvam voice |
 | `OPENAI_API_KEY` | ⏳ Not added | AI judgment (can raise risk, understands paraphrases and dialects better), English translation of the elder's words in alerts, AI-written family summary, translations for gu/kn/ml/pa/or, transcription fallback |
 
 - No SDK needed: the app calls both APIs over HTTPS with `fetch` (`server/speech.js`, `server/ai.js`).
 - After editing `.env`, restart the server (`npm run phone`, or `npm start`).
-- Model names are configurable: `SARVAM_STT_MODEL` (default `saarika:v2.5`), `SARVAM_TTS_MODEL` (`bulbul:v2`), `SARVAM_TTS_SPEAKER` (`anushka`), `OPENAI_MODEL` (`gpt-5-mini`). Check Sarvam's dashboard for the newest versions and update these if needed.
+- Model names are configurable: `SARVAM_STT_MODEL` (default `saarika:v2.5`), `SARVAM_TTS_MODEL` (`bulbul:v3`; v2 is deprecated), `SARVAM_TTS_SPEAKER` (`priya`; other v3 female voices: ritu, neha, pooja, simran, kavya, ishita, shreya, roopa, tanya, shruti, suhani, kavitha, rupali), `OPENAI_MODEL` (`gpt-5-mini`). Check Sarvam's dashboard for the newest versions and update these if needed.
 
 ### 2. Verify with real keys and devices (not yet tested)
-- [ ] Sarvam STT/TTS calls succeed with the real key (field names and model versions match the current API).
+- [x] Sarvam STT/TTS calls succeed with the real key (Hindi 0.5 s / Telugu 0.3 s STT; TTS 1.5–2 s per sentence).
+- [ ] Pick the final Sarvam voice by ear (try a few v3 speakers in `.env`).
+- [ ] Faster replies: TTS takes 1.5–2 s per sentence. Consider Sarvam streaming TTS, or pre-recording the fixed lines (greeting, questions, verdicts) once at setup.
 - [ ] OpenAI JSON judgment works end to end; check its latency (aim < 4 s, or the "एक पल…" filler plays).
 - [ ] Speaking into a real phone microphone: VAD thresholds, the 1.5 s end-of-speech, the low-volume detection.
 - [ ] Barge-in on a real phone speaker (echo must not interrupt Saathi).

@@ -73,8 +73,8 @@ export async function synthesize(text, lang = 'hi', pace = 0.9) {
   const body = {
     text,
     target_language_code: LANGS[lang]?.sarvam || 'hi-IN',
-    speaker: process.env.SARVAM_TTS_SPEAKER || 'anushka',
-    model: process.env.SARVAM_TTS_MODEL || 'bulbul:v2',
+    speaker: process.env.SARVAM_TTS_SPEAKER || 'priya',
+    model: process.env.SARVAM_TTS_MODEL || 'bulbul:v3',
     pace,
     speech_sample_rate: 22050,
   };

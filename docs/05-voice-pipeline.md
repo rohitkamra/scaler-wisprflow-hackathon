@@ -42,7 +42,7 @@ Even after STT we check the **script** of the text:
 - The rule: **reply in the dominant language of the elder's last utterance**, and follow them if they switch.
 
 ## Speaking (`speaker.js`)
-1. Ask the server for **Sarvam TTS** audio (`bulbul`, warm female voice `anushka`, pace 0.9). Results are cached, so repeated lines are instant.
+1. Ask the server for **Sarvam TTS** audio (`bulbul:v3`, warm female voice `priya`, pace 0.9). Results are cached, so repeated lines are instant.
 2. If unavailable → the browser's **speechSynthesis**, picking a voice for the language (preferring female voices).
 3. A safety timer resolves the promise if the browser never fires `onend` (a known browser bug), so the conversation can't hang.
 
