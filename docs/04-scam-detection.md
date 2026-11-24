@@ -37,7 +37,17 @@ Before matching: lower-case, remove punctuation, remove the Devanagari **nukta**
 
 **Lesson:** real-world text matching is mostly about normalisation. A bug I fixed: "money laundering" also matched MONEY, so the alert wrongly said "asked for money". The fix was a negative-lookahead regex: `\bmoney\b(?! launder)`.
 
-## The rule table (`server/rules.js → ruleRisk`). The highest rule wins
+## Mentions vs requests (the fix for false alarms)
+Saying "bank", "money" or "OTP" is just a **mention** (`MONEY`, `CREDENTIALS`, weak). The caller **asking** for it is a **request** (`MONEY_REQUEST`, `CRED_REQUEST`, strong): "paise bhejo", "OTP bata do", "OTP చెప్పమన్నారు". "My son transferred money" or "I got an OTP SMS" no longer count as scams. `ALREADY_LOST` also now needs the **elder** to be the one who paid ("maine bhej diye", "I paid"), not the son.
+
+## The new rule assessment (`server/rules.js → assess`)
+| Output | Meaning |
+|---|---|
+| **floor** | What clear evidence proves (credential request, app install, authority + threat/secrecy/money request, digital arrest). The AI can never go below this. |
+| **weak** | The rules' softer guess from hints (used when there's no AI). |
+| **overwhelming** | So clear that Saathi warns at once (digital arrest, or authority + 2 strong signals). |
+
+## The old rule table (still the spirit of `assess`). The highest rule wins
 
 | Rule | Result |
 |---|---|
@@ -52,6 +62,8 @@ Before matching: lower-case, remove punctuation, remove the Devanagari **nukta**
 | no flags, clear description | NO_SIGNS |
 
 Risk order: `NO_SIGNS < UNCLEAR < SUSPICIOUS < SCAM < URGENT`.
+
+With the AI on: **final = max(rules floor, AI judgement)**. The AI replaces the soft guesses (fewer false alarms), but can't overrule hard evidence.
 
 ## Step 2: the AI judge (`server/ai.js`)
 
@@ -76,7 +88,7 @@ The AI gets the **whole conversation**, the **rule result**, and the elder's set
 - Flags possibly **misheard** words that need a confirmation.
 - **Translates** Saathi's lines into languages we don't have templates for (`server/i18n.js`).
 
-**Which AI?** With a Sarvam key it uses **`sarvam-105b`** (Sarvam's own model) in JSON mode with thinking off, so replies take ~0.5 s. Translations use the **Sarvam Translate** API (`sarvam-translate:v1`). OpenAI is an optional alternative (`LLM_PROVIDER=openai`). With no key at all, it runs rules only; all acceptance tests pass in both modes.
+**Which AI?** With a Sarvam key it uses **`sarvam-105b-conversations`** (Sarvam's cheapest chat model, built for voice agents, no hidden reasoning tokens) in JSON mode, so replies take ~0.5 s. Translations use the **Sarvam Translate** API (`sarvam-translate:v1`). OpenAI is an optional alternative (`LLM_PROVIDER=openai`). With no key at all, it runs rules only; all acceptance tests pass in both modes.
 
 ### Two safety guards on the AI (learned from live testing)
 1. **URGENT only if money/OTP is really gone.** In testing, the AI called "police asked me to send money" URGENT, which would tell the elder "call 1930, the money is gone". The code caps the AI at SCAM unless an ALREADY_LOST flag was heard.

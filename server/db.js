@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS checkins (
 );
 `);
 
+// Migration for databases created before family_steps existed.
+try { db.exec('ALTER TABLE alerts ADD COLUMN family_steps TEXT'); } catch { /* column already exists */ }
+
 const DEFAULT_SETUP = {
   elder_name: 'Ramesh Kumar', address_as: 'Papa ji', elder_phone: '', preferred_lang: 'hi',
   family_name: 'Rahul', family_phone: '+919876543210',
@@ -65,7 +68,7 @@ export function publicSetup(s = getSetup()) {
 }
 
 // ---------- alerts ----------
-const parseAlert = (r) => r && { ...r, red_flags: JSON.parse(r.red_flags || '[]') };
+const parseAlert = (r) => r && { ...r, red_flags: JSON.parse(r.red_flags || '[]'), family_steps: r.family_steps ? JSON.parse(r.family_steps) : null };
 
 /** One alert per conversation; later turns can raise its risk / refresh its content. */
 export function upsertAlert(a) {
@@ -74,15 +77,16 @@ export function upsertAlert(a) {
   if (existing) {
     if (RANK[a.risk] < RANK[existing.risk]) a.risk = existing.risk;
     db.prepare(`UPDATE alerts SET updated_at=?, risk=?, language=?, elder_words=?, elder_words_en=?, red_flags=?,
-        caller_identity=?, summary_en=? WHERE id=?`)
+        caller_identity=?, summary_en=?, family_steps=? WHERE id=?`)
       .run(now, a.risk, a.language, a.elder_words, a.elder_words_en, JSON.stringify(a.red_flags || []),
-        a.caller_identity, a.summary_en, existing.id);
+        a.caller_identity, a.summary_en, a.family_steps ? JSON.stringify(a.family_steps) : existing.family_steps, existing.id);
     return { alert: parseAlert(db.prepare('SELECT * FROM alerts WHERE id=?').get(existing.id)), isNew: false };
   }
   const info = db.prepare(`INSERT INTO alerts (session_id, created_at, updated_at, risk, language, elder_words, elder_words_en,
-      red_flags, caller_identity, summary_en, source, checkin_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+      red_flags, caller_identity, summary_en, source, checkin_id, family_steps) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(a.session_id || null, a.created_at || now, now, a.risk, a.language, a.elder_words, a.elder_words_en,
-      JSON.stringify(a.red_flags || []), a.caller_identity, a.summary_en, a.source || 'ask', a.checkin_id || null);
+      JSON.stringify(a.red_flags || []), a.caller_identity, a.summary_en, a.source || 'ask', a.checkin_id || null,
+      a.family_steps ? JSON.stringify(a.family_steps) : null);
   return { alert: parseAlert(db.prepare('SELECT * FROM alerts WHERE id=?').get(info.lastInsertRowid)), isNew: true };
 }
 

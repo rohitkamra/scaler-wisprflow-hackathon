@@ -10,7 +10,7 @@
 
 - No SDK needed: the app calls both APIs over HTTPS with `fetch` (`server/speech.js`, `server/ai.js`).
 - After editing `.env`, restart the server (`npm run phone`, or `npm start`).
-- Model names are configurable in `.env`: `SARVAM_STT_MODEL` (`saaras:v4`), `SARVAM_TTS_MODEL` (`bulbul:v4-flash`), `SARVAM_TTS_SPEAKER` (`kavya_hi_conversational`; other natural female options: `simran_hi_conversation`, `roopa_hi_companion`, `ritu_hi_customer_warm`, `kavitha_te_conversation`), `SARVAM_LLM_MODEL` (`sarvam-105b`), `SAATHI_SPEECH_RATE` (1.0).
+- Model names are configurable in `.env`: `SARVAM_STT_MODEL` (`saaras:v4`), `SARVAM_TTS_MODEL` (`bulbul:v4-flash`), `SARVAM_TTS_SPEAKER` (`kavya_hi_conversational`; other natural female options: `simran_hi_conversation`, `roopa_hi_companion`, `ritu_hi_customer_warm`, `kavitha_te_conversation`), `SARVAM_LLM_MODEL` (`sarvam-105b-conversations`, the cheapest chat model at ₹10 / ₹25 per 1M tokens; no hidden reasoning tokens; ≈ 2 paise per turn), `SAATHI_SPEECH_RATE` (1.0).
 
 ### 2. Verify with real keys and devices (not yet tested)
 - [x] Sarvam STT/TTS calls succeed with the real key (STT 0.2–0.5 s; TTS 1.4–1.7 s per sentence).
@@ -34,6 +34,14 @@
 - [ ] Single elder / single family. No multi-user accounts yet.
 - [ ] Gujarati, Kannada, Malayalam, Punjabi, Odia phrases come from AI translation. Write native, reviewed templates.
 - [ ] Have a native speaker review all Telugu/Tamil/Marathi/Bengali phrases.
+
+### 4. Done in the "practical questioning" update
+- [x] Ask 2–3 questions before a verdict (instant only for emergencies / overwhelming evidence).
+- [x] AI words questions to fit the story; AI explains *why* in the verdict.
+- [x] Mentions vs requests (money / OTP), so everyday calls stay NO_SIGNS.
+- [x] URGENT: spoken 3-step plan + steps on the elder's card; official Govt/RBI recovery checklist + AI case-specific steps on the family dashboard.
+- [ ] Have a native speaker review the AI's wording in Telugu/Tamil/Bengali/Marathi.
+- [ ] Track AI spend per day (Sarvam dashboard) during testing.
 
 ## B. Future features (roadmap)
 

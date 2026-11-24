@@ -43,24 +43,44 @@ export const matchFlags = (text) => run(CATS, text);
 /** { SIGNAL: [matched keywords] } — on-the-line, insisting, distress, hearing, in-scope */
 export const matchSignals = (text) => run(SIGS, text);
 
-/** The exact rule table from the spec. Highest rule wins. */
-export function ruleRisk(flags) {
+export const STRONG = ['THREAT', 'ISOLATION', 'MONEY_REQUEST', 'CRED_REQUEST', 'REMOTE_APP'];
+
+/**
+ * Two-level rule assessment.
+ *  floor        – what CLEAR evidence proves (the AI can never go below this)
+ *  weak         – rules' best guess including soft hints (used when there is no AI)
+ *  overwhelming – so clear that Saathi should warn immediately, without questions
+ * Mentions (bank, money, OTP) are weak; requests (asked for money/OTP), threats and secrecy are strong.
+ */
+export function assess(flags, { negatives = [] } = {}) {
   const f = new Set(flags);
-  if (!f.size) return { risk: null, reason: 'No red flags heard' };
-  if (f.has('ALREADY_LOST')) return { risk: 'URGENT', reason: 'ALREADY_LOST: elder says money/OTP already given' };
-  if (f.has('DIGITAL_ARREST')) return { risk: 'SCAM', reason: '"Digital/virtual arrest" mentioned' };
-  if (f.has('CREDENTIALS')) return { risk: 'SCAM', reason: 'CREDENTIALS (OTP/PIN/CVV/password) requested' };
-  if (f.has('REMOTE_APP')) return { risk: 'SCAM', reason: 'REMOTE_APP: asked to install app / share screen' };
-  const authority = f.has('AUTHORITY') || f.has('COURIER');
-  if (authority && (f.has('MONEY') || f.has('ISOLATION') || f.has('THREAT')))
-    return { risk: 'SCAM', reason: 'AUTHORITY/COURIER + MONEY/ISOLATION/THREAT' };
-  if (f.has('MONEY')) return { risk: 'SUSPICIOUS', reason: 'MONEY requested by unknown caller' };
-  if (authority) return { risk: 'SUSPICIOUS', reason: 'Only AUTHORITY/COURIER claimed so far — keep asking' };
-  return { risk: 'UNCLEAR', reason: `Partial signals (${[...f].join(', ')}) — keep asking` };
+  const claim = f.has('AUTHORITY') || f.has('COURIER');
+  const strongCount = STRONG.filter((x) => f.has(x)).length;
+  if (f.has('ALREADY_LOST'))
+    return { floor: 'URGENT', weak: 'URGENT', overwhelming: true, reason: 'ALREADY_LOST: elder says money/OTP was already given' };
+
+  let floor = null, reason = '';
+  if (f.has('DIGITAL_ARREST')) { floor = 'SCAM'; reason = '"Digital/virtual arrest" mentioned'; }
+  else if (f.has('CRED_REQUEST')) { floor = 'SCAM'; reason = 'Caller asked for OTP/PIN/password'; }
+  else if (f.has('REMOTE_APP')) { floor = 'SCAM'; reason = 'Caller asked to install an app / share screen'; }
+  else if (claim && (f.has('THREAT') || f.has('ISOLATION') || f.has('MONEY_REQUEST'))) { floor = 'SCAM'; reason = 'Claimed authority/courier + threat, secrecy or money request'; }
+  else if (f.has('ISOLATION') && f.has('MONEY_REQUEST')) { floor = 'SCAM'; reason = 'Money request + secrecy'; }
+  const overwhelming = f.has('DIGITAL_ARREST') || (claim && strongCount >= 2) || strongCount >= 3;
+
+  let weak = floor;
+  if (!weak) {
+    if (f.has('MONEY_REQUEST')) { weak = 'SUSPICIOUS'; reason = 'Money requested by an unknown caller'; }
+    else if (f.has('THREAT') || f.has('ISOLATION')) { weak = 'SUSPICIOUS'; reason = 'Threat or secrecy without more detail'; }
+    else if (claim && (f.has('MONEY') || f.has('CREDENTIALS')) && !negatives.includes('Q2')) { weak = 'SUSPICIOUS'; reason = 'Authority/courier + money/OTP mentioned'; }
+    else if (f.size) { weak = 'UNCLEAR'; reason = `Only mentions so far (${[...f].join(', ')}): need answers`; }
+    else { weak = 'NO_SIGNS'; reason = 'No red flags heard'; }
+  }
+  return { floor, weak, overwhelming, reason };
 }
 
-/** Flags as shown to family (DIGITAL_ARREST folds into THREAT). */
+/** Flags as shown to family: requests shown as MONEY/CREDENTIALS, bare mentions hidden, DIGITAL_ARREST -> THREAT. */
 export function reportFlags(flags) {
-  const s = new Set(flags.map((f) => (f === 'DIGITAL_ARREST' ? 'THREAT' : f)));
+  const map = { DIGITAL_ARREST: 'THREAT', MONEY_REQUEST: 'MONEY', CRED_REQUEST: 'CREDENTIALS', MONEY: null, CREDENTIALS: null };
+  const s = new Set(flags.map((f) => (f in map ? map[f] : f)).filter(Boolean));
   return REPORT_FLAGS.filter((f) => s.has(f));
 }

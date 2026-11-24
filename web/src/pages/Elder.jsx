@@ -177,8 +177,21 @@ function VerdictCard({ ui, t, ctl }) {
         )}
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-        <th.Icon className="h-28 w-28 shrink-0" />
-        <p className="max-w-xl text-[34px] font-extrabold leading-snug">{card.text}</p>
+        <th.Icon className={`${card.steps || card.text.length > 160 ? "h-20 w-20" : "h-28 w-28"} shrink-0`} />
+        <p className={`max-w-xl font-extrabold leading-snug ${card.text.length > 160 ? 'text-[28px]' : 'text-[34px]'}`}>{card.text}</p>
+        {card.steps && (
+          <div className="w-full max-w-xl rounded-3xl bg-white/15 px-5 py-4 text-left">
+            <p className="text-[24px] font-bold opacity-90">{card.stepsTitle}</p>
+            <ol className="mt-2 space-y-2">
+              {card.steps.map((st, i) => (
+                <li key={i} className="flex items-start gap-3 text-[28px] font-bold leading-tight">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[24px] text-red-800">{i + 1}</span>
+                  <span>{st}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </div>
       <div className="mx-auto w-full max-w-xl space-y-4">
         {ui.yesno && <YesNo t={t} ctl={ctl} onDark={!dark} />}

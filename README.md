@@ -27,7 +27,7 @@ Phones need HTTPS to use the microphone. If the self-signed certificate is a pro
 |---|---|---|
 | Speech-to-text | Sarvam `saaras:v4` (auto language detection, scam key-terms) → `saarika:v2.5` → OpenAI | Chrome's built-in SpeechRecognition, in the preferred language |
 | Voice | Sarvam `bulbul:v4-flash`, voice `kavya_hi_conversational`, natural pace 1.0 | Browser speechSynthesis |
-| Reasoning | Sarvam `sarvam-105b` (JSON, thinking off, ~0.5 s; can only **raise** risk) + Sarvam Translate. OpenAI optional | Rule engine only |
+| Reasoning | Sarvam `sarvam-105b-conversations` (cheapest, JSON, ~0.5 s): words follow-up questions, explains the verdict, family steps; never below the rules' floor. Sarvam Translate. OpenAI optional | Rule engine only |
 
 ## How it is built
 

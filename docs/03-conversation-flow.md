@@ -49,6 +49,13 @@ stateDiagram-v2
 | B3 | **Clear "no"** ("नहीं, कोई नहीं") → B4. **Anything else** ("haan, ek parcel ka call aaya tha") → continues as Flow A step A3 |
 | B4 | Warm close ("बहुत अच्छा… पहले मुझसे पूछिए। अपना ध्यान रखिए।"). Dashboard shows **Check-in OK 4:12 pm** |
 
+## Practical questioning (why it doesn't cry "scam" too early)
+- **Instant** only for emergencies: money/OTP already given (URGENT), the scammer still on the line, or **overwhelming** evidence (e.g. CBI + money laundering + "stay on video call" + "don't tell anyone").
+- Otherwise Saathi asks **2 questions** (max 3) before deciding. A clear request for money/OTP after a police/bank claim can be decided after 1 answer.
+- With the Sarvam AI on, the AI **words the next question** to fit the story ("Did they give a case number or an officer's name?").
+- **Ordinary calls** (son, bank confirming an FD, expected delivery) end in NO_SIGNS with no family alert.
+- The verdict is spoken as: fixed opener ("यह धोखा है। अभी फ़ोन काट दीजिए।") + the AI's **why** for this call + a fixed safety line.
+
 ## How the next step is decided (simplified from `dialogTurn`)
 
 ```

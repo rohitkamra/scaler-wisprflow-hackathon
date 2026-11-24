@@ -10,7 +10,7 @@ export const llmProvider = () =>
   : null;
 export const llmEnabled = () => !!llmProvider();
 export const llmModel = () =>
-  llmProvider() === 'sarvam' ? process.env.SARVAM_LLM_MODEL || 'sarvam-105b'
+  llmProvider() === 'sarvam' ? process.env.SARVAM_LLM_MODEL || 'sarvam-105b-conversations'
   : llmProvider() === 'openai' ? process.env.OPENAI_MODEL || 'gpt-5-mini'
   : null;
 const MODEL = () => process.env.OPENAI_MODEL || 'gpt-5-mini';
@@ -19,29 +19,27 @@ const MODEL = () => process.env.OPENAI_MODEL || 'gpt-5-mini';
 const SYSTEM_PROMPT =
   'You are Saathi, a scam-protection assistant for elderly Indians. Analyse what the elder reports about a call. Scams to recognise: digital arrest, fake police/CBI/customs/TRAI, courier-drugs parcel, KYC expiry, electricity disconnection, bank OTP, fake investment or trading tips, relative-in-trouble or voice-clone calls. The elder may speak any Indian language, a dialect, or mixed languages; interpret meaning, not exact words. Return only JSON matching the schema. Replies must be in the elder\'s language and native script, at most 2 short sentences (3 for a verdict), simple, respectful, calm. Never say a call is safe or genuine. Never give instructions that help make a payment.';
 
-const SCHEMA_NOTES = `Output JSON schema (all keys required):
-{
-  "language": "hi | en | te | ta | mr | bn | gu | kn | ml | pa | or",
-  "risk": "SCAM | SUSPICIOUS | NO_SIGNS | UNCLEAR | URGENT",
-  "red_flags": ["AUTHORITY","COURIER","THREAT","MONEY","CREDENTIALS","REMOTE_APP","ISOLATION","ALREADY_LOST"],
-  "caller_claimed_identity": "string or null",
-  "asked_for": ["money","otp","app_install","stay_on_call","secrecy"],
-  "scammer_on_line_now": true | false,
-  "needs_confirmation": "a red_flags category name or null",
-  "next_question": "Q1 | Q2 | Q3 | null",
-  "reply_text": "string, in the elder's language",
-  "family_summary_en": "one line in English",
-  "elder_words_en": "faithful English translation of everything the elder said, joined with ' / '"
-}
-Notes:
-- The speaker may use Rajasthani/Marwari, Bhojpuri, Haryanvi or other dialect words transcribed as Hindi; interpret the meaning and use language "hi" for these.
-- "language" = dominant language of the elder's LAST utterance. Hindi-English mix (Hinglish) = "hi".
-- URGENT = the elder says they ALREADY paid/transferred money or shared an OTP/PIN.
-- NO_SIGNS = the call described is clearly ordinary (family, friend, known person, nothing about money, OTP, threats, apps or secrecy). UNCLEAR only if the report is too vague to judge.
-- You receive rule_check. Never return a risk lower than rule_check.risk.
-- needs_confirmation: only if the transcript looks garbled/misheard AND a red flag is uncertain; else null.
-- Q1 = who did they claim to be; Q2 = did they ask for money/OTP/PIN/app; Q3 = secrecy / stay on video call. Only suggest a question whose answer is still unknown.
-- family_summary_en: e.g. "Caller claimed to be CBI, said Aadhaar linked to money laundering, asked them to stay on video call. Saathi told them to hang up." Refer to the elder as "them".`;
+const SCHEMA_NOTES = `Return JSON with exactly these keys:
+{"language":"hi|en|te|ta|mr|bn|gu|kn|ml|pa|or",
+ "risk":"SCAM|SUSPICIOUS|NO_SIGNS|UNCLEAR|URGENT",
+ "red_flags":[subset of AUTHORITY,COURIER,THREAT,DIGITAL_ARREST,MONEY_REQUEST,CRED_REQUEST,REMOTE_APP,ISOLATION,ALREADY_LOST],
+ "caller_claimed_identity":"short English or null",
+ "scammer_on_line_now":true|false,
+ "needs_confirmation":"a red_flags name or null",
+ "next_question":{"topic":"Q1|Q2|Q3|OTHER","text":"ONE short question in the elder's language and script"} or null,
+ "explain":"1-2 short sentences in the elder's language and script: WHY you think so, in plain words, and what to do",
+ "family_summary_en":"one English line: what happened",
+ "elder_words_en":"English translation of what the elder said, joined with ' / '",
+ "family_next_steps_en":["at most 3 short, specific English steps for the family for THIS case"]}
+How to judge (be practical, like a careful grandchild, not paranoid):
+- Ordinary calls are NO_SIGNS: family/friends, a bank confirming something the elder asked for, an expected delivery, a doctor. Merely mentioning police, a bank, money or an OTP is NOT a scam.
+- SCAM needs a clear pattern: caller ASKED for money / OTP / PIN / an app install, OR threatened arrest/blocking/case, OR demanded secrecy / staying on a video call, together with a claimed authority or pressure. "Digital arrest" is always SCAM.
+- SUSPICIOUS: some warning signs but not clear yet. UNCLEAR: you need more facts.
+- URGENT only if the elder says THEY already paid / transferred or shared an OTP/PIN.
+- Flags must be what the elder actually reported. MONEY_REQUEST/CRED_REQUEST only if the caller ASKED for it.
+- Dialects (Marwari, Bhojpuri, Haryanvi...) are Hindi: interpret the meaning. Hinglish = "hi".
+- next_question: the single most useful thing still unknown (Q1 = who they claimed to be, Q2 = did they ask for money/OTP/PIN/app, Q3 = secrecy or stay on video call, OTHER = anything else). Not one already asked. null if nothing useful is left.
+- explain: max 2 short sentences about THIS call (why). Don't add a generic "don't share OTP" reminder (Saathi adds one). Never say the call is safe or genuine; never help make a payment. Keep English words like police, CBI, OTP, bank.`;
 
 const parseJson = (txt) => {
   const t = String(txt || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
@@ -57,8 +55,8 @@ async function sarvamChat(messages, { timeoutMs = Number(process.env.LLM_TIMEOUT
       messages,
       response_format: { type: 'json_object' },
       temperature: 0.2,
-      max_tokens: 900,
-      reasoning_effort: null, // thinking off: ~0.5 s replies, needed for a live voice conversation
+      max_tokens: 600,
+      ...(llmModel() === 'sarvam-105b' ? { reasoning_effort: null } : {}), // no hidden 'thinking' tokens: cheaper + faster
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -106,6 +104,7 @@ export async function analyzeWithLLM({ state, setup, rule, lastUtterance, langGu
     speech_to_text_confidence: confidence ?? null,
     rule_check: rule,
     questions_already_asked: state.asked,
+    questions_left: Math.max(0, 3 - state.asked.length),
   };
   const t0 = Date.now();
   const out = await chat([

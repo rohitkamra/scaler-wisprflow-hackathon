@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { LANGS } from '../../../shared/phrases.js';
 import { PhoneIcon, ShieldIcon } from '../components/icons.jsx';
+import { FAMILY_STEPS, OFFICIAL_LINKS } from '../../../shared/recovery.js';
 
 const RISK = {
   URGENT: { label: 'URGENT', chip: 'bg-red-600 text-white', bar: 'bg-red-600', ring: 'ring-red-300' },
@@ -178,7 +179,7 @@ function AlertCard({ a, elder, elderPhone, fresh }) {
           <blockquote className="space-y-1 rounded-xl bg-stone-50 px-4 py-3 text-[15px]">
             <p lang={a.language}>“{a.elder_words}”</p>
             {a.elder_words_en && a.elder_words_en !== a.elder_words && <p className="text-stone-500">EN: “{a.elder_words_en}”</p>}
-            {!a.elder_words_en && a.language !== 'en' && <p className="text-xs text-stone-400">English translation appears when an OpenAI key is configured.</p>}
+            {!a.elder_words_en && a.language !== 'en' && <p className="text-xs text-stone-400">No English translation: in emergencies Saathi answers instantly, without waiting for the AI.</p>}
           </blockquote>
         )}
 
@@ -187,6 +188,8 @@ function AlertCard({ a, elder, elderPhone, fresh }) {
             {a.red_flags.map((f) => <span key={f} className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-100">{FLAG_LABEL[f] || f}</span>)}
           </div>
         )}
+
+        <NextSteps a={a} elder={elder} />
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <a href={elderPhone ? `tel:${elderPhone}` : undefined} onClick={(e) => !elderPhone && (e.preventDefault(), alert('Add the elder\'s phone number in Setup.'))}
@@ -210,6 +213,39 @@ function AlertCard({ a, elder, elderPhone, fresh }) {
         )}
       </div>
     </li>
+  );
+}
+
+function NextSteps({ a, elder }) {
+  const guide = FAMILY_STEPS[a.risk] || FAMILY_STEPS.SUSPICIOUS;
+  const [open, setOpen] = useState(a.risk === 'URGENT');
+  const urgent = a.risk === 'URGENT';
+  return (
+    <div className={`rounded-xl px-4 py-3 ${urgent ? 'bg-red-50 ring-1 ring-red-200' : 'bg-amber-50/60 ring-1 ring-amber-100'}`}>
+      <p className={`text-sm font-bold ${urgent ? 'text-red-800' : 'text-stone-800'}`}>What to do now · {guide.title}</p>
+      {!!a.family_steps?.length && (
+        <>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-500">For this call (AI)</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{a.family_steps.map((s, i) => <li key={i}>{s.replace(/\bthe elder\b/gi, elder)}</li>)}</ul>
+        </>
+      )}
+      <button onClick={() => setOpen(!open)} className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-500 underline-offset-2 hover:underline">
+        {open ? '▾' : '▸'} Official steps (Govt. of India / RBI)
+      </button>
+      {open && (
+        <>
+          <ol className="mt-1 list-decimal space-y-1.5 pl-5 text-sm leading-snug">{guide.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {OFFICIAL_LINKS.map((l) => (
+              <a key={l.href} href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer"
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${l.href === 'tel:1930' ? 'bg-red-600 text-white' : 'bg-white text-stone-700 ring-1 ring-stone-200'}`}>
+                {l.label}
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

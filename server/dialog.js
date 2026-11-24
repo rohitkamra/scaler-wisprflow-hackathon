@@ -1,14 +1,20 @@
 // Saathi's conversation engine. Pure-ish: (state, input, setup) -> (new state, what to say/show).
 // The browser keeps `state` and sends it back each turn, so the server stays stateless per conversation.
-import { matchFlags, matchSignals, ruleRisk, reportFlags, RANK, maxRisk, REPORT_FLAGS } from './rules.js';
+import { matchFlags, matchSignals, assess, reportFlags, RANK, maxRisk, REPORT_FLAGS } from './rules.js';
 import { normalize, detectLanguage, scriptOf, yesNo, isNonsense, wordCount, SUPPORTED } from './text.js';
 import { localize, localizedLang } from './i18n.js';
 import { analyzeWithLLM, llmEnabled } from './ai.js';
 
-const Q_COVERS = { Q1: ['AUTHORITY', 'COURIER'], Q2: ['MONEY', 'CREDENTIALS', 'REMOTE_APP'], Q3: ['ISOLATION'] };
-const Q_YES_FLAG = { Q1: 'AUTHORITY', Q2: 'MONEY', Q3: 'ISOLATION' };
-const CONFIRM_PRIORITY = ['CREDENTIALS', 'MONEY', 'REMOTE_APP', 'AUTHORITY', 'THREAT', 'ISOLATION', 'COURIER'];
-const ALL_FLAGS = [...REPORT_FLAGS, 'DIGITAL_ARREST'];
+const Q_COVERS = { Q1: ['AUTHORITY', 'COURIER'], Q2: ['MONEY_REQUEST', 'CRED_REQUEST', 'REMOTE_APP'], Q3: ['ISOLATION'] };
+const Q_YES_FLAG = { Q1: 'AUTHORITY', Q2: 'MONEY_REQUEST', Q3: 'ISOLATION' };
+const CONFIRM_PRIORITY = ['CRED_REQUEST', 'MONEY_REQUEST', 'REMOTE_APP', 'AUTHORITY', 'THREAT', 'ISOLATION', 'COURIER'];
+const CONFIRM_KEY = { CRED_REQUEST: 'CREDENTIALS', MONEY_REQUEST: 'MONEY' }; // phrase key for confirming a flag
+const ALL_FLAGS = [...REPORT_FLAGS, 'DIGITAL_ARREST', 'MONEY_REQUEST', 'CRED_REQUEST'];
+// Practical questioning: at least MIN_Q answers before a verdict (unless it's an emergency or overwhelming), at most MAX_Q.
+const MIN_Q = Number(process.env.SAATHI_MIN_QUESTIONS || 2);
+const MAX_Q = 3;
+const TAIL = { SCAM: 'scam_tail', SUSPICIOUS: 'susp_tail', NO_SIGNS: 'ns_tail' };
+const SCRIPT_OF_LANG = { hi: 'deva', mr: 'deva', en: 'latin' };
 
 // Speaking speed: 1.0 = natural conversational pace; repeats are a little slower for hard-of-hearing elders.
 export const RATE = Number(process.env.SAATHI_SPEECH_RATE || 1.0);
@@ -52,9 +58,12 @@ export async function dialogTurn({ state, input = {}, setup }) {
   // Decision variables (assigned below; declared up-front so early paths like yes/no-mode can call decide()).
   let matched = { ...(s.matched || {}) };
   let flags = [...(s.flags || [])];
-  let risk = ruleRisk(flags).risk || (s.negatives.length >= 3 ? 'NO_SIGNS' : 'UNCLEAR');
+  let A = assess(flags, { negatives: s.negatives });
+  let risk = A.weak;
+  let llm = null;
   let reason = '';
-  let llmUnclear = false;
+  let ruleTurns = 0;
+  let benignStory = false;
 
   const add = async (key, rate = RATE) => {
     const text = await localize(s.lang, key, V);
@@ -89,6 +98,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
       summary_en: consent ? s.llmSummary || templateSummary(s, flags, why) : `${s.alertRisk} risk detected during a conversation with Saathi. (Conversation sharing is turned off in setup.)`,
       source: s.checkinId ? 'checkin' : 'ask',
       checkin_id: s.checkinId,
+      family_steps: consent ? s.familySteps || null : null,
     };
   };
 
@@ -128,6 +138,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
 
   // ---------------- LANGUAGE ----------------
   const shortAnswer = !!yn && words.length <= 3;
+  const prevLang = s.lang;
   if (raw && !shortAnswer && !hearing && !input.fromButton) {
     s.lang = detectLanguage(raw, input.lang, s.lang || setup.preferred_lang || 'hi');
   }
@@ -138,6 +149,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
   const noisy = !raw || (!validShort && (words.length < 2 || isNonsense(raw)));
   const tooQuiet = input.lowVolume && !validShort && words.length < 3;
   if (noisy || tooQuiet) {
+    s.lang = prevLang; // noise must not switch Saathi's language
     if (s.yesNoMode) {
       s.ynFails++;
       step(`yes/no mode: unclear answer (${s.ynFails})`);
@@ -228,7 +240,10 @@ export async function dialogTurn({ state, input = {}, setup }) {
     const q = s.pendingQuestion;
     s.pendingQuestion = null;
     s.ynFails = 0;
-    if (yn === 'yes') { s.answerFlags.push(Q_YES_FLAG[q]); step(`${q} answered yes -> ${Q_YES_FLAG[q]}`); }
+    if (yn === 'yes') {
+      if (Q_YES_FLAG[q]) s.answerFlags.push(Q_YES_FLAG[q]);
+      step(`${q} answered yes${Q_YES_FLAG[q] ? ` -> ${Q_YES_FLAG[q]}` : ' (AI question; the AI reads the answer)'}`);
+    }
     else if (yn === 'no') {
       s.negatives.push(q);
       step(`${q} answered no`);
@@ -242,15 +257,16 @@ export async function dialogTurn({ state, input = {}, setup }) {
   for (const f of s.answerFlags) matched[f] ||= ['(answered yes)'];
   for (const f of s.dropped) if (!s.confirmed.includes(f)) delete matched[f];
   flags = Object.keys(matched);
-  ({ risk, reason } = ruleRisk(flags));
-  const ruleTurns = s.turns.filter((t) => t.role === 'elder' && t.forRules !== false).length;
-  if (risk === null) {
-    risk = s.negatives.length >= 3 || (ruleTurns === 1 && wordCount(ruleText) >= 6) || s.asked.length >= 3 ? 'NO_SIGNS' : 'UNCLEAR';
-    reason = risk === 'NO_SIGNS' ? 'No red flags in a clear description' : 'Too little information yet';
-  }
-  const ruleResult = { risk, reason, red_flags: reportFlags(flags), matched_keywords: matched };
+  A = assess(flags, { negatives: s.negatives });
+  ruleTurns = s.turns.filter((t) => t.role === 'elder' && t.forRules !== false).length;
+  // A clear, ordinary story with no red flags at all can be answered straight away.
+  benignStory = !flags.length && ruleTurns === 1 && wordCount(ruleText) >= 6;
+  if (!flags.length && !benignStory && s.asked.length < MIN_Q) A.weak = 'UNCLEAR';
+  risk = A.weak;
+  reason = A.reason;
+  const ruleResult = { floor: A.floor, judgement: A.weak, overwhelming: A.overwhelming, reason, red_flags: reportFlags(flags), matched_keywords: matched };
   out.debug.rules = ruleResult;
-  step(`rules: ${risk} — ${reason}`);
+  step(`rules: floor ${A.floor || '-'}, judgement ${A.weak}${A.overwhelming ? ' (overwhelming)' : ''} | ${reason}`);
   s.identity ||= identityLabel((matched.AUTHORITY || matched.COURIER || [])[0]);
 
   let onLine = !!sig.SCAMMER_ON_LINE;
@@ -266,9 +282,9 @@ export async function dialogTurn({ state, input = {}, setup }) {
     return finish();
   }
 
-  // ---------------- AI (Step 2) — may only RAISE ----------------
-  let llm = null;
-  if (llmEnabled()) {
+  // ---------------- AI (Step 2): judges the whole conversation, never below the rules' floor ----------------
+  const emergency = A.floor === 'URGENT' || onLine;
+  if (llmEnabled() && !emergency) {
     try {
       llm = await analyzeWithLLM({ state: s, setup, rule: ruleResult, lastUtterance: raw, langGuess: s.lang, confidence: input.confidence });
       out.debug.llm = llm;
@@ -281,39 +297,30 @@ export async function dialogTurn({ state, input = {}, setup }) {
   if (llm) {
     if (SUPPORTED.includes(llm.language) && !shortAnswer && !input.fromButton) {
       const sc = scriptOf(raw);
-      const ok = sc === 'latin' || (sc === 'deva' && ['hi', 'mr'].includes(llm.language)) || sc === llm.language;
+      // Latin script: our Hinglish/English detector decides hi vs en; the AI may only name other languages (romanised Telugu etc.).
+      const ok = (sc === 'latin' && !['hi', 'en'].includes(llm.language)) || (sc === 'deva' && ['hi', 'mr'].includes(llm.language)) || sc === llm.language;
       if (ok) s.lang = llm.language;
     }
-    // Was the rule result only "someone claimed to be police/courier" (spec: SUSPICIOUS, keep asking)?
-    const onlyClaim = risk === 'SUSPICIOUS' && !flags.some((f) => !['AUTHORITY', 'COURIER'].includes(f));
     for (const f of llm.red_flags || []) if (ALL_FLAGS.includes(f) && !s.dropped.includes(f)) matched[f] ||= ['(AI)'];
     flags = Object.keys(matched);
-    let aiRisk = RANK[llm.risk] !== undefined ? llm.risk : null;
+    A = assess(flags, { negatives: s.negatives }); // floor re-checked with the AI's flags
+    let aiRisk = RANK[llm.risk] !== undefined ? llm.risk : 'UNCLEAR';
     // URGENT means money/OTP is already gone. Don't let the AI say that unless someone actually heard it.
     if (aiRisk === 'URGENT' && !matched.ALREADY_LOST) aiRisk = 'SCAM';
-    const recomputed = ruleRisk(flags).risk; // rules re-run with the AI's extra flags
-    const raised = maxRisk(recomputed && RANK[recomputed] > RANK[risk] ? recomputed : null, aiRisk && RANK[aiRisk] > RANK[risk] ? aiRisk : null);
-    if (raised) {
-      if (onlyClaim && raised === 'SCAM' && s.asked.length === 0) {
-        // The AI already smells a scam from a bare police/courier claim. Ask one question first (spec T2),
-        // but remember its level so the final verdict can never fall below it.
-        s.aiFloor = 'SCAM';
-        reason = 'AI suspects a scam: ask one question, verdict will be at least SCAM';
-      } else {
-        risk = raised;
-        reason = 'AI raised risk';
-      }
-    }
+    // The AI replaces the rules' soft judgement (fewer false alarms) but can never go below the hard floor.
+    risk = maxRisk(A.floor, aiRisk);
+    reason = A.floor && RANK[A.floor] >= RANK[aiRisk] ? `rules floor ${A.floor}` : `AI judgement ${aiRisk}`;
     step(reason);
     onLine = onLine || llm.scammer_on_line_now === true;
     if (llm.caller_claimed_identity) s.identity = llm.caller_claimed_identity;
     if (llm.family_summary_en) s.llmSummary = llm.family_summary_en;
     if (llm.elder_words_en) s.llmWordsEn = llm.elder_words_en;
+    if (Array.isArray(llm.family_next_steps_en) && llm.family_next_steps_en.length) s.familySteps = llm.family_next_steps_en.slice(0, 3).map(String);
+    s.llmExplain = typeof llm.explain === 'string' ? llm.explain.trim() : null;
+    s.llmQuestion = llm.next_question && typeof llm.next_question.text === 'string' ? llm.next_question : null;
   }
-  if (s.aiFloor && s.asked.length > 0 && RANK[s.aiFloor] > RANK[risk]) { risk = s.aiFloor; reason = 'AI floor from an earlier turn'; }
   s.flags = flags;
   s.matched = matched;
-  llmUnclear = llm?.risk === 'UNCLEAR';
 
   // ---------------- DECISION ----------------
   if (risk === 'URGENT') return verdict('URGENT');
@@ -359,12 +366,13 @@ export async function dialogTurn({ state, input = {}, setup }) {
   let confirmFlag = null;
   const newFlags = Object.keys(turnFlags).filter((f) => !s.confirmed.includes(f));
   if (lowConf && newFlags.length) confirmFlag = CONFIRM_PRIORITY.find((f) => newFlags.includes(f));
-  if (!confirmFlag && llm?.needs_confirmation && CONFIRM_PRIORITY.includes(llm.needs_confirmation)) confirmFlag = llm.needs_confirmation;
+  // The AI's confirmation hint is used only when speech recognition itself reported low confidence.
+  if (!confirmFlag && lowConf && llm?.needs_confirmation && CONFIRM_PRIORITY.includes(llm.needs_confirmation)) confirmFlag = llm.needs_confirmation;
   if (confirmFlag && !s.confirmAsked.includes(confirmFlag) && !s.dropped.includes(confirmFlag)) {
     step(`confirming possibly misheard ${confirmFlag}`);
     s.confirmAsked.push(confirmFlag);
     s.pendingConfirm = confirmFlag;
-    await add(`confirm_${confirmFlag}`);
+    await add(`confirm_${CONFIRM_KEY[confirmFlag] || confirmFlag}`);
     return finish();
   }
 
@@ -381,34 +389,77 @@ export async function dialogTurn({ state, input = {}, setup }) {
     return finish();
   }
 
-  if (risk === 'SCAM') return verdict('SCAM');
   return decide();
 
   // ---------- helpers that close over state ----------
+  // Practical flow: gather 2-3 answers, then decide. Only emergencies / overwhelming evidence skip the questions.
   async function decide() {
-    const unknown = ['Q1', 'Q2', 'Q3'].filter(
-      (q) => !s.asked.includes(q) && !s.negatives.includes(q) && !Q_COVERS[q].some((f) => s.matched[f] || matched[f])
-    );
-    if (risk === 'NO_SIGNS' && !s.flags.length) return verdict('NO_SIGNS');
-    if (unknown.length && s.asked.length < 3) {
-      const q = unknown[0];
-      s.asked.push(q);
-      s.pendingQuestion = q;
-      step(`ask ${q}${s.yesNoMode ? ' (yes/no)' : ''}`);
-      await add(s.yesNoMode ? `yn_${q.toLowerCase()}` : q.toLowerCase());
-      return finish();
+    const asked = s.asked.length;
+    const canAsk = asked < MAX_Q;
+    const noRealFlags = !s.flags.some((f) => !['MONEY', 'CREDENTIALS'].includes(f));
+    const quickClear = noRealFlags && (benignStory || (llm && llm.risk === 'NO_SIGNS' && ruleTurns === 1));
+    const ready =
+      risk === 'URGENT' ||
+      (risk === 'SCAM' && (A.overwhelming || (A.floor === 'SCAM' && asked >= 1) || asked >= MIN_Q)) ||
+      (risk === 'NO_SIGNS' && (quickClear || asked >= MIN_Q)) ||
+      (risk === 'SUSPICIOUS' && asked >= MIN_Q) ||
+      (risk === 'UNCLEAR' && asked >= MIN_Q && noRealFlags) || // two answers and nothing alarming: conclude
+      !canAsk;
+    if (!ready) {
+      const unknown = ['Q1', 'Q2', 'Q3'].filter((q) => !s.asked.includes(q) && !s.negatives.includes(q) && !Q_COVERS[q].some((f) => s.matched[f]));
+      let q = unknown[0] || null;
+      let text = null;
+      const lq = s.llmQuestion;
+      if (lq && !s.yesNoMode && scriptMatches(lq.text)) {
+        // Use the AI's wording (fits the story). Its topic tells us how to read a yes/no answer.
+        q = ['Q1', 'Q2', 'Q3'].includes(lq.topic) && !s.asked.includes(lq.topic) ? lq.topic : `X${asked + 1}`;
+        text = lq.text.trim();
+      }
+      if (q) {
+        s.asked.push(q);
+        s.pendingQuestion = q;
+        step(`ask ${q}${text ? ' (AI-worded)' : ''}${s.yesNoMode ? ' (yes/no)' : ''}`);
+        if (text) out.say.push({ text, lang: s.lang, rate: RATE, key: 'ai_q' });
+        else await add(s.yesNoMode ? `yn_${q.toLowerCase()}` : q.toLowerCase());
+        return finish();
+      }
+      step('nothing more to ask');
     }
     let final = risk;
-    if (final === 'UNCLEAR') final = s.flags.length || llmUnclear ? 'SUSPICIOUS' : 'NO_SIGNS';
-    step(`questions exhausted -> ${final}`);
+    if (final === 'UNCLEAR') {
+      const answeredNo = ['Q2', 'Q3'].every((q) => s.negatives.includes(q));
+      final = answeredNo || noRealFlags ? 'NO_SIGNS' : 'SUSPICIOUS';
+    }
+    step(`decide after ${asked} question(s) -> ${final}`);
     return verdict(final);
+  }
+
+  function scriptMatches(text) {
+    if (!text || typeof text !== 'string' || text.length > 400) return false;
+    const want = SCRIPT_OF_LANG[s.lang] || s.lang;
+    return scriptOf(text) === want;
   }
 
   async function verdict(r) {
     s.verdict = r;
     step(`VERDICT ${r}`);
-    const text = await add(verdictKey(r, s.flags));
+    let text;
+    const explain = r !== 'URGENT' && scriptMatches(s.llmExplain) && !(r === 'NO_SIGNS' && /\b(safe|genuine)\b/i.test(s.llmExplain)) ? s.llmExplain : null;
+    if (explain) {
+      // Spoken verdict = fixed opener + the AI's "why & what to do" for THIS conversation + fixed safety line.
+      const head = await localize(s.lang, `vh_${r}`, V);
+      const tail = await localize(s.lang, TAIL[r], V);
+      text = [head, explain, tail].filter(Boolean).join(' ');
+      out.say.push({ text, lang: s.lang, rate: RATE, key: `v_${r}_explained` });
+    } else {
+      text = await add(verdictKey(r, s.flags));
+    }
     out.card = cardFor(r, text);
+    if (r === 'URGENT') {
+      await add('urgent_steps');
+      out.card.stepsTitle = await localize(s.lang, 'ui_steps_title', V);
+      out.card.steps = [await localize(s.lang, 'ui_step1', V), await localize(s.lang, 'ui_step2', V), await localize(s.lang, 'ui_step3', V)];
+    }
     if (r === 'SCAM' || r === 'SUSPICIOUS') {
       await add('call_offer');
       s.awaitingCallOffer = true;
@@ -427,7 +478,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
 function verdictKey(r, flags) {
   if (r === 'SCAM') {
     const policeStory = flags.some((f) => ['THREAT', 'DIGITAL_ARREST', 'COURIER', 'ISOLATION'].includes(f));
-    if (!policeStory && (flags.includes('CREDENTIALS') || flags.includes('REMOTE_APP'))) return 'v_SCAM_BANK';
+    if (!policeStory && (flags.includes('CRED_REQUEST') || flags.includes('REMOTE_APP'))) return 'v_SCAM_BANK';
   }
   return `v_${r}`;
 }
