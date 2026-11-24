@@ -253,7 +253,7 @@ export class ElderController {
     const t4 = setTimeout(() => {
       if (g !== this.gen) return;
       fillerOn = true;
-      this.speaker.speak({ text: this.t('filler'), lang: this.state?.lang || this.lang, rate: 0.9 });
+      this.speaker.speak({ text: this.t('filler'), lang: this.state?.lang || this.lang, rate: this.config?.rate || 1 });
     }, 4000);
     const t10 = setTimeout(() => ctrl.abort(), 10000);
     let res;
@@ -299,7 +299,7 @@ export class ElderController {
     const clip = this.offlineClip || ls.get('saathi.offlineClip') || { text: uiText(this.lang, 'offline_clip'), lang: this.lang };
     this.ui({ phase: 'speaking', offline: true, yesno: false, caption: clip.text, card: { risk: 'OFFLINE', text: clip.text, buttons: ['family', '1930'], primary: 'family' } });
     this.queueAlert();
-    await this.speaker.speak({ text: clip.text, lang: clip.lang || this.lang, rate: 0.9 }, { audioSrc: clip.audio ? `data:audio/wav;base64,${clip.audio}` : null });
+    await this.speaker.speak({ text: clip.text, lang: clip.lang || this.lang, rate: clip.rate || this.config?.rate || 1 }, { audioSrc: clip.audio ? `data:audio/wav;base64,${clip.audio}` : null });
     if (g === this.gen) this.ui({ phase: 'verdict' });
   }
 

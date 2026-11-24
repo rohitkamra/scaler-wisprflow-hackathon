@@ -25,16 +25,16 @@ Phones need HTTPS to use the microphone. If the self-signed certificate is a pro
 
 | | With keys | Without keys |
 |---|---|---|
-| Speech-to-text | Sarvam `saarika` (auto language detection) → OpenAI transcription fallback | Chrome's built-in SpeechRecognition, in the preferred language |
-| Voice | Sarvam `bulbul` warm female voice | Browser speechSynthesis |
-| Reasoning | OpenAI (strict JSON; can only **raise** risk) | Rule engine only |
+| Speech-to-text | Sarvam `saaras:v4` (auto language detection, scam key-terms) → `saarika:v2.5` → OpenAI | Chrome's built-in SpeechRecognition, in the preferred language |
+| Voice | Sarvam `bulbul:v4-flash`, voice `kavya_hi_conversational`, natural pace 1.0 | Browser speechSynthesis |
+| Reasoning | Sarvam `sarvam-105b` (JSON, thinking off, ~0.5 s; can only **raise** risk) + Sarvam Translate. OpenAI optional | Rule engine only |
 
 ## How it is built
 
 - `config/redflags.json`: red-flag keywords and patterns (English, Devanagari, transliterations, Telugu, Tamil, Bengali and others), plus yes/no words.
 - `server/rules.js`: the exact rule table from the spec (URGENT > SCAM > SUSPICIOUS).
 - `server/dialog.js`: conversation engine (Flow A/B, follow-up questions, yes/no mode, noise, silence, confirmation, insisting, distress, scammer on the line, out of scope).
-- `shared/phrases.js`: every spoken line (hi/en/te/ta/mr/bn complete; gu/kn/ml/pa/or translated by the AI when an OpenAI key is set).
+- `shared/phrases.js`: every spoken line (hi/en/te/ta/mr/bn complete; gu/kn/ml/pa/or via Sarvam Translate).
 - `web/src/lib/elderController.js`: listen → think → speak loop, voice activity detection (1.5 s end of speech), barge-in, 4 s filler, 10 s / offline → cached safety clip, queued alerts.
 - Privacy: audio is never stored. Transcripts are stored only inside alerts sent to family, and only with consent.
 

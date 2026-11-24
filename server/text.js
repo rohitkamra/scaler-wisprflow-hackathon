@@ -12,6 +12,7 @@ export function normalize(s) {
     .replace(/[‌‍​]/g, '')
     .replace(/़/g, '') // Devanagari nukta (फ़ -> फ)
     .replace(/ँ/g, 'ं') // chandrabindu -> anusvara (हाँ -> हां)
+    .replace(/(?<=\S)\.(?=\S)/gu, '') // dotted acronyms: सी.बी.आई. -> सीबीआई, o.t.p -> otp
     .replace(/[।॥.,!?;:"“”‘’'`()\[\]{}\-–—_/\\|*~]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

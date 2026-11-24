@@ -1,5 +1,6 @@
 // Speech-to-text (Sarvam -> OpenAI fallback) and text-to-speech (Sarvam; browser fallback on client).
 import { LANGS } from '../shared/phrases.js';
+import { llmEnabled, llmModel, llmProvider } from './ai.js';
 
 const sarvamKey = () => process.env.SARVAM_API_KEY;
 const openaiKey = () => process.env.OPENAI_API_KEY;
@@ -8,8 +9,9 @@ export function providers() {
   return {
     stt: sarvamKey() ? 'sarvam' : openaiKey() ? 'openai' : 'browser',
     tts: sarvamKey() ? 'sarvam' : 'browser',
-    llm: !!openaiKey() && !process.env.DISABLE_LLM,
-    llmModel: openaiKey() ? process.env.OPENAI_MODEL || 'gpt-5-mini' : null,
+    llm: llmEnabled(),
+    llmProvider: llmProvider(),
+    llmModel: llmModel(),
   };
 }
 
@@ -18,11 +20,28 @@ const fromSarvamLang = (code) => {
   return base === 'od' ? 'or' : base || null;
 };
 
+const KEYTERMS = JSON.stringify(['CBI', 'OTP', 'PIN', 'police', 'Aadhaar', 'parcel', 'courier', 'FedEx', 'UPI', 'AnyDesk', 'digital arrest', 'money laundering', 'video call', 'FIR', 'warrant', 'customs', 'TRAI', 'RBI']);
+
 async function sarvamSTT(buf) {
+  const model = process.env.SARVAM_STT_MODEL || 'saaras:v4';
+  try {
+    return await sarvamSTTWith(buf, model);
+  } catch (e) {
+    if (model === 'saarika:v2.5') throw e;
+    console.warn(`[stt] ${model} failed, retrying with saarika:v2.5:`, e.message);
+    return sarvamSTTWith(buf, 'saarika:v2.5');
+  }
+}
+
+async function sarvamSTTWith(buf, model) {
   const fd = new FormData();
   fd.append('file', new Blob([buf], { type: 'audio/wav' }), 'speech.wav');
-  fd.append('model', process.env.SARVAM_STT_MODEL || 'saarika:v2.5');
+  fd.append('model', model);
   fd.append('language_code', 'unknown'); // automatic language detection
+  if (model.startsWith('saaras')) {
+    fd.append('mode', 'transcribe');
+    if (model === 'saaras:v4') fd.append('keyterms', KEYTERMS); // bias towards scam vocabulary
+  }
   const res = await fetch('https://api.sarvam.ai/speech-to-text', {
     method: 'POST',
     headers: { 'api-subscription-key': sarvamKey() },
@@ -73,8 +92,8 @@ export async function synthesize(text, lang = 'hi', pace = 0.9) {
   const body = {
     text,
     target_language_code: LANGS[lang]?.sarvam || 'hi-IN',
-    speaker: process.env.SARVAM_TTS_SPEAKER || 'priya',
-    model: process.env.SARVAM_TTS_MODEL || 'bulbul:v3',
+    speaker: process.env.SARVAM_TTS_SPEAKER || 'kavya_hi_conversational',
+    model: process.env.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
     pace,
     speech_sample_rate: 22050,
   };

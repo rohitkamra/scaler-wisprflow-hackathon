@@ -76,7 +76,11 @@ The AI gets the **whole conversation**, the **rule result**, and the elder's set
 - Flags possibly **misheard** words that need a confirmation.
 - **Translates** Saathi's lines into languages we don't have templates for (`server/i18n.js`).
 
-**Without an OpenAI key** the app runs rules only. All acceptance tests still pass. See [PENDING.md](PENDING.md).
+**Which AI?** With a Sarvam key it uses **`sarvam-105b`** (Sarvam's own model) in JSON mode with thinking off, so replies take ~0.5 s. Translations use the **Sarvam Translate** API (`sarvam-translate:v1`). OpenAI is an optional alternative (`LLM_PROVIDER=openai`). With no key at all, it runs rules only; all acceptance tests pass in both modes.
+
+### Two safety guards on the AI (learned from live testing)
+1. **URGENT only if money/OTP is really gone.** In testing, the AI called "police asked me to send money" URGENT, which would tell the elder "call 1930, the money is gone". The code caps the AI at SCAM unless an ALREADY_LOST flag was heard.
+2. **Ask one question before overriding the spec flow.** For a bare "courier/police called" story the rules say SUSPICIOUS and ask Q2 (spec T2). If the AI already thinks SCAM, Saathi still asks that one question, but remembers the AI's level (`aiFloor`), so the final verdict can't drop below SCAM.
 
 ## The verdict never says "safe"
 Even NO_SIGNS says *"I didn't hear any danger signs. **Still**, never give money or an OTP to anyone over the phone."* This is a product decision: the system only heard a summary, so it can't promise anything.

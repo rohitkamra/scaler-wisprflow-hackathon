@@ -27,7 +27,7 @@ flowchart LR
 Sarvam and OpenAI both accept WAV reliably. Browser recorders produce different formats (webm on Chrome, mp4 on Safari). So we downsample to **16 kHz mono 16-bit PCM** and write the 44-byte WAV header ourselves (`encodeWav`). It's small, universal, and exactly what speech models expect.
 
 ## Speech-to-text (`server/speech.js → transcribe`)
-1. **Sarvam** `saarika` with `language_code: "unknown"`, which means **automatic language detection**. It returns the transcript and a language code (e.g. `te-IN`).
+1. **Sarvam `saaras:v4`** with `language_code: "unknown"` (**automatic language detection**) and `keyterms` (CBI, OTP, Aadhaar, parcel… to bias recognition towards scam vocabulary). Falls back to `saarika:v2.5`. Returns the transcript and a language code (e.g. `te-IN`). Note: it writes abbreviations with dots ("सी.बी.आई."), so text normalisation joins them back ("सीबीआई").
 2. If Sarvam fails → **OpenAI** transcription (`gpt-4o-mini-transcribe`), with a prompt hinting at Indian words like CBI, OTP and Aadhaar.
 3. **No keys at all** → the browser's own **SpeechRecognition** (Chrome). It needs a fixed language, so it uses the elder's preferred language from setup.
 
@@ -42,7 +42,7 @@ Even after STT we check the **script** of the text:
 - The rule: **reply in the dominant language of the elder's last utterance**, and follow them if they switch.
 
 ## Speaking (`speaker.js`)
-1. Ask the server for **Sarvam TTS** audio (`bulbul:v3`, warm female voice `priya`, pace 0.9). Results are cached, so repeated lines are instant.
+1. Ask the server for **Sarvam TTS** audio: `bulbul:v4-flash`, voice **`kavya_hi_conversational`**, a natural conversational female voice. One voice speaks every language; round-trip checks recognised Hindi, Telugu, Tamil and English at 100%. Pace **1.0** (natural; `SAATHI_SPEECH_RATE`), 0.85 when repeating. All sentences of a reply are fetched in parallel and cached.
 2. If unavailable → the browser's **speechSynthesis**, picking a voice for the language (preferring female voices).
 3. A safety timer resolves the promise if the browser never fires `onend` (a known browser bug), so the conversation can't hang.
 
@@ -58,7 +58,7 @@ If the elder starts talking while Saathi speaks, Saathi stops and listens (`watc
 |---|---|
 | Reply takes > 4 s | Plays filler "एक पल…" |
 | Reply takes > 10 s, or offline | Plays the **cached offline safety clip** + shows call buttons |
-| Hearing difficulty ("kya?") | Repeats the last reply at rate **0.8** |
+| Hearing difficulty ("kya?") | Repeats the last reply a little slower (**0.85**) |
 
 ## Things to learn here
 - Web Audio API basics: `AudioContext`, `MediaStreamSource`, processing nodes.

@@ -7,7 +7,7 @@ import {
   getSetup, saveSetup, publicSetup, upsertAlert, listAlerts, createCheckin, updateCheckin, getCheckin,
   listCheckins, upcomingCheckins, resetDemo,
 } from './db.js';
-import { startDialog, dialogTurn } from './dialog.js';
+import { startDialog, dialogTurn, RATE } from './dialog.js';
 import { transcribe, synthesize, providers } from './speech.js';
 import { localize, localizedLang } from './i18n.js';
 import { startScheduler, pendingCheckin, markNoAnswer, rescheduleToday } from './scheduler.js';
@@ -24,7 +24,7 @@ const wrap = (fn) => (req, res) =>
   });
 
 // ---------- config & setup ----------
-app.get('/api/config', (req, res) => res.json({ providers: providers(), setup: publicSetup() }));
+app.get('/api/config', (req, res) => res.json({ providers: providers(), setup: publicSetup(), rate: RATE }));
 
 app.get('/api/setup', (req, res) => res.json(publicSetup()));
 
@@ -50,7 +50,7 @@ app.post('/api/setup', wrap(async (req, res) => {
   fields.offline_clip_audio = null;
   let clipNote = 'Offline clip will use the phone\'s built-in voice (no Sarvam key).';
   try {
-    const tts = await synthesize(fields.offline_clip_text, fields.offline_clip_lang, 0.9);
+    const tts = await synthesize(fields.offline_clip_text, fields.offline_clip_lang, RATE);
     if (tts) { fields.offline_clip_audio = tts.audio; clipNote = 'Offline clip recorded with Sarvam voice.'; }
   } catch (e) {
     clipNote = `Sarvam TTS failed (${e.message.slice(0, 80)}); the phone's built-in voice will be used.`;
@@ -63,7 +63,7 @@ app.post('/api/setup', wrap(async (req, res) => {
 app.get('/api/offline-clip', (req, res) => {
   const s = getSetup();
   const lang = s.offline_clip_lang || s.preferred_lang || 'hi';
-  res.json({ text: s.offline_clip_text, lang, audio: s.offline_clip_audio, updated_at: s.updated_at });
+  res.json({ text: s.offline_clip_text, lang, audio: s.offline_clip_audio, updated_at: s.updated_at, rate: RATE });
 });
 
 // ---------- conversation ----------
@@ -99,7 +99,7 @@ app.post('/api/stt', express.raw({ type: ['audio/*', 'application/octet-stream']
 }));
 
 app.post('/api/tts', wrap(async (req, res) => {
-  const { text, lang = 'hi', rate = 0.9 } = req.body || {};
+  const { text, lang = 'hi', rate = RATE } = req.body || {};
   if (!text) return res.status(400).json({ error: 'text required' });
   try {
     const out = await synthesize(text, lang, rate);

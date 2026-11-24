@@ -36,7 +36,7 @@ export default function Setup() {
   const playClip = async () => {
     const c = await api.offlineClip();
     const sp = new Speaker();
-    sp.speak({ text: c.text, lang: c.lang, rate: 0.9 }, { audioSrc: c.audio ? `data:audio/wav;base64,${c.audio}` : null });
+    sp.speak({ text: c.text, lang: c.lang, rate: c.rate || 1 }, { audioSrc: c.audio ? `data:audio/wav;base64,${c.audio}` : null });
   };
 
   return (

@@ -10,6 +10,10 @@ const Q_YES_FLAG = { Q1: 'AUTHORITY', Q2: 'MONEY', Q3: 'ISOLATION' };
 const CONFIRM_PRIORITY = ['CREDENTIALS', 'MONEY', 'REMOTE_APP', 'AUTHORITY', 'THREAT', 'ISOLATION', 'COURIER'];
 const ALL_FLAGS = [...REPORT_FLAGS, 'DIGITAL_ARREST'];
 
+// Speaking speed: 1.0 = natural conversational pace; repeats are a little slower for hard-of-hearing elders.
+export const RATE = Number(process.env.SAATHI_SPEECH_RATE || 1.0);
+export const REPEAT_RATE = Number(process.env.SAATHI_REPEAT_RATE || 0.85);
+
 const vars = (setup) => ({ name: setup.address_as || setup.elder_name || 'ji', family: setup.family_name || 'family' });
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
@@ -33,7 +37,7 @@ export async function startDialog({ mode = 'ask', setup, checkinId = null, sessi
   if (!silent) {
     const key = mode === 'checkin' ? 'checkin_greeting' : 'greeting';
     const text = await localize(s.lang, key, vars(setup));
-    say.push({ text, lang: localizedLang(s.lang, key), rate: 0.9, key });
+    say.push({ text, lang: localizedLang(s.lang, key), rate: RATE, key });
     s.turns.push({ role: 'saathi', text });
     s.lastSay = say;
   }
@@ -52,7 +56,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
   let reason = '';
   let llmUnclear = false;
 
-  const add = async (key, rate = 0.9) => {
+  const add = async (key, rate = RATE) => {
     const text = await localize(s.lang, key, V);
     out.say.push({ text, lang: localizedLang(s.lang, key), rate, key });
     return text;
@@ -168,7 +172,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
   // ---------------- HEARING DIFFICULTY ----------------
   if (hearing && s.lastSay?.length) {
     step('hearing difficulty -> repeat slower');
-    out.say = s.lastSay.map((x) => ({ ...x, rate: 0.8 }));
+    out.say = s.lastSay.map((x) => ({ ...x, rate: REPEAT_RATE }));
     out.listen = true;
     out.yesno = s.yesNoMode;
     s.card = out.card;
@@ -280,16 +284,33 @@ export async function dialogTurn({ state, input = {}, setup }) {
       const ok = sc === 'latin' || (sc === 'deva' && ['hi', 'mr'].includes(llm.language)) || sc === llm.language;
       if (ok) s.lang = llm.language;
     }
+    // Was the rule result only "someone claimed to be police/courier" (spec: SUSPICIOUS, keep asking)?
+    const onlyClaim = risk === 'SUSPICIOUS' && !flags.some((f) => !['AUTHORITY', 'COURIER'].includes(f));
     for (const f of llm.red_flags || []) if (ALL_FLAGS.includes(f) && !s.dropped.includes(f)) matched[f] ||= ['(AI)'];
     flags = Object.keys(matched);
-    const recomputed = ruleRisk(flags).risk;
-    if (recomputed && RANK[recomputed] > RANK[risk]) { risk = recomputed; reason = 'AI-found flags'; }
-    if (RANK[llm.risk] > RANK[risk]) { risk = llm.risk; reason = 'AI raised risk'; }
+    let aiRisk = RANK[llm.risk] !== undefined ? llm.risk : null;
+    // URGENT means money/OTP is already gone. Don't let the AI say that unless someone actually heard it.
+    if (aiRisk === 'URGENT' && !matched.ALREADY_LOST) aiRisk = 'SCAM';
+    const recomputed = ruleRisk(flags).risk; // rules re-run with the AI's extra flags
+    const raised = maxRisk(recomputed && RANK[recomputed] > RANK[risk] ? recomputed : null, aiRisk && RANK[aiRisk] > RANK[risk] ? aiRisk : null);
+    if (raised) {
+      if (onlyClaim && raised === 'SCAM' && s.asked.length === 0) {
+        // The AI already smells a scam from a bare police/courier claim. Ask one question first (spec T2),
+        // but remember its level so the final verdict can never fall below it.
+        s.aiFloor = 'SCAM';
+        reason = 'AI suspects a scam: ask one question, verdict will be at least SCAM';
+      } else {
+        risk = raised;
+        reason = 'AI raised risk';
+      }
+    }
+    step(reason);
     onLine = onLine || llm.scammer_on_line_now === true;
     if (llm.caller_claimed_identity) s.identity = llm.caller_claimed_identity;
     if (llm.family_summary_en) s.llmSummary = llm.family_summary_en;
     if (llm.elder_words_en) s.llmWordsEn = llm.elder_words_en;
   }
+  if (s.aiFloor && s.asked.length > 0 && RANK[s.aiFloor] > RANK[risk]) { risk = s.aiFloor; reason = 'AI floor from an earlier turn'; }
   s.flags = flags;
   s.matched = matched;
   llmUnclear = llm?.risk === 'UNCLEAR';

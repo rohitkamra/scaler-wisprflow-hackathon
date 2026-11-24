@@ -5,18 +5,20 @@
 ### 1. API keys (in `.env`, never commit it)
 | Key | Status | What it unlocks |
 |---|---|---|
-| `SARVAM_API_KEY` | ✅ Added and verified (Hindi + Telugu speech-to-text with auto language detection, `bulbul:v3` voice `priya`) | Real Indian-language speech-to-text with **automatic language detection**, warm female Sarvam voice in all 11 languages, offline clip recorded in the Sarvam voice |
-| `OPENAI_API_KEY` | ⏳ Not added | AI judgment (can raise risk, understands paraphrases and dialects better), English translation of the elder's words in alerts, AI-written family summary, translations for gu/kn/ml/pa/or, transcription fallback |
+| `SARVAM_API_KEY` | ✅ Added and verified. Powers **everything**: STT `saaras:v4`, voice `bulbul:v4-flash` / `kavya_hi_conversational`, AI judgment `sarvam-105b`, translation `sarvam-translate:v1` | Real Indian-language speech-to-text with **automatic language detection**, warm female Sarvam voice in all 11 languages, offline clip recorded in the Sarvam voice |
+| `OPENAI_API_KEY` | ➖ Not needed any more (optional alternative; set `LLM_PROVIDER=openai` to prefer it) | AI judgment (can raise risk, understands paraphrases and dialects better), English translation of the elder's words in alerts, AI-written family summary, translations for gu/kn/ml/pa/or, transcription fallback |
 
 - No SDK needed: the app calls both APIs over HTTPS with `fetch` (`server/speech.js`, `server/ai.js`).
 - After editing `.env`, restart the server (`npm run phone`, or `npm start`).
-- Model names are configurable: `SARVAM_STT_MODEL` (default `saarika:v2.5`), `SARVAM_TTS_MODEL` (`bulbul:v3`; v2 is deprecated), `SARVAM_TTS_SPEAKER` (`priya`; other v3 female voices: ritu, neha, pooja, simran, kavya, ishita, shreya, roopa, tanya, shruti, suhani, kavitha, rupali), `OPENAI_MODEL` (`gpt-5-mini`). Check Sarvam's dashboard for the newest versions and update these if needed.
+- Model names are configurable in `.env`: `SARVAM_STT_MODEL` (`saaras:v4`), `SARVAM_TTS_MODEL` (`bulbul:v4-flash`), `SARVAM_TTS_SPEAKER` (`kavya_hi_conversational`; other natural female options: `simran_hi_conversation`, `roopa_hi_companion`, `ritu_hi_customer_warm`, `kavitha_te_conversation`), `SARVAM_LLM_MODEL` (`sarvam-105b`), `SAATHI_SPEECH_RATE` (1.0).
 
 ### 2. Verify with real keys and devices (not yet tested)
-- [x] Sarvam STT/TTS calls succeed with the real key (Hindi 0.5 s / Telugu 0.3 s STT; TTS 1.5–2 s per sentence).
-- [ ] Pick the final Sarvam voice by ear (try a few v3 speakers in `.env`).
+- [x] Sarvam STT/TTS calls succeed with the real key (STT 0.2–0.5 s; TTS 1.4–1.7 s per sentence).
+- [x] Voice chosen: Kavya (`kavya_hi_conversational`, bulbul:v4-flash) at natural pace 1.0. Confirm by ear on a phone; try `ritu_hi_customer_warm` or `roopa_hi_companion` if Kavya isn't right.
+- [ ] Per-language persona voices (e.g. `kavitha_te_conversation` for Telugu) if Kavya's accent in some language sounds off.
 - [ ] Faster replies: TTS takes 1.5–2 s per sentence. Consider Sarvam streaming TTS, or pre-recording the fixed lines (greeting, questions, verdicts) once at setup.
-- [ ] OpenAI JSON judgment works end to end; check its latency (aim < 4 s, or the "एक पल…" filler plays).
+- [x] AI judgment end to end with Sarvam `sarvam-105b`: ~0.4 s, all T1–T9 + E1–E8 pass with AI on.
+- [x] Sarvam Translate for alert translations and gu/kn/ml/pa/or lines.
 - [ ] Speaking into a real phone microphone: VAD thresholds, the 1.5 s end-of-speech, the low-volume detection.
 - [ ] Barge-in on a real phone speaker (echo must not interrupt Saathi).
 - [ ] Telugu / Tamil / Bengali voices on the phone.

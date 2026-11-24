@@ -2,7 +2,7 @@
 // Usage: npm test            (rules only)
 //        node scripts/test-dialog.js   (uses OpenAI too if OPENAI_API_KEY is set)
 import 'dotenv/config';
-import { startDialog, dialogTurn } from '../server/dialog.js';
+import { startDialog, dialogTurn, RATE } from '../server/dialog.js';
 
 const setup = { address_as: 'Papa ji', family_name: 'Rahul', preferred_lang: 'hi', consent: 1 };
 let failures = 0;
@@ -100,7 +100,7 @@ await convo('E2 Insists it is genuine (twice, then call offer only)', {}, [
 ]);
 await convo('E3 Hearing difficulty -> repeat slower', {}, [
   [{ type: 'speech', text: 'Ek aadmi bola woh bank se hai' }, () => []],
-  [{ type: 'speech', text: 'kya? phir se bolo' }, (r) => expect(r.say[0].rate === 0.8 && r.say[0].key === 'q2', 'repeat Q2 at 0.8')],
+  [{ type: 'speech', text: 'kya? phir se bolo' }, (r) => expect(r.say[0].rate < RATE && r.say[0].key === 'q2', `repeat Q2 slower (${r.say[0].rate} < ${RATE})`)],
 ]);
 await convo('E4 Out of scope', {}, [
   [{ type: 'speech', text: 'Aaj mausam kaisa rahega' }, (r) => expect(keys(r)[0] === 'out_of_scope', 'out of scope line')],

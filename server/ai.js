@@ -1,7 +1,18 @@
-// Step 2 of scam detection: OpenAI judgment (may only RAISE risk). Also used for translation.
+// Step 2 of scam detection: AI judgment (may only RAISE risk). Also used for translation.
+// Provider: Sarvam (sarvam-105b + Sarvam Translate) when SARVAM_API_KEY is set, else OpenAI if OPENAI_API_KEY is set.
 import { LANGS } from '../shared/phrases.js';
 
-export const llmEnabled = () => !!process.env.OPENAI_API_KEY && !process.env.DISABLE_LLM;
+export const llmProvider = () =>
+  process.env.DISABLE_LLM ? null
+  : (process.env.LLM_PROVIDER === 'openai' && process.env.OPENAI_API_KEY) ? 'openai'
+  : process.env.SARVAM_API_KEY ? 'sarvam'
+  : process.env.OPENAI_API_KEY ? 'openai'
+  : null;
+export const llmEnabled = () => !!llmProvider();
+export const llmModel = () =>
+  llmProvider() === 'sarvam' ? process.env.SARVAM_LLM_MODEL || 'sarvam-105b'
+  : llmProvider() === 'openai' ? process.env.OPENAI_MODEL || 'gpt-5-mini'
+  : null;
 const MODEL = () => process.env.OPENAI_MODEL || 'gpt-5-mini';
 
 // System prompt from the spec — used as-is.
@@ -32,7 +43,36 @@ Notes:
 - Q1 = who did they claim to be; Q2 = did they ask for money/OTP/PIN/app; Q3 = secrecy / stay on video call. Only suggest a question whose answer is still unknown.
 - family_summary_en: e.g. "Caller claimed to be CBI, said Aadhaar linked to money laundering, asked them to stay on video call. Saathi told them to hang up." Refer to the elder as "them".`;
 
-async function chat(messages, { timeoutMs = Number(process.env.OPENAI_TIMEOUT_MS || 7000) } = {}) {
+const parseJson = (txt) => {
+  const t = String(txt || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  try { return JSON.parse(t); } catch { const m = t.match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : {}; }
+};
+
+async function sarvamChat(messages, { timeoutMs = Number(process.env.LLM_TIMEOUT_MS || 7000) } = {}) {
+  const res = await fetch('https://api.sarvam.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: llmModel(),
+      messages,
+      response_format: { type: 'json_object' },
+      temperature: 0.2,
+      max_tokens: 900,
+      reasoning_effort: null, // thinking off: ~0.5 s replies, needed for a live voice conversation
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`Sarvam LLM ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const j = await res.json();
+  return parseJson(j.choices?.[0]?.message?.content);
+}
+
+async function chat(messages, opts = {}) {
+  if (llmProvider() === 'sarvam') return sarvamChat(messages, opts);
+  return openaiChat(messages, opts);
+}
+
+async function openaiChat(messages, { timeoutMs = Number(process.env.OPENAI_TIMEOUT_MS || 7000) } = {}) {
   const body = { model: MODEL(), messages, response_format: { type: 'json_object' } };
   const effort = process.env.OPENAI_REASONING_EFFORT ?? 'minimal';
   if (effort && /^(gpt-5|o\d)/.test(MODEL())) body.reasoning_effort = effort;
@@ -50,7 +90,7 @@ async function chat(messages, { timeoutMs = Number(process.env.OPENAI_TIMEOUT_MS
   }
   if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const j = await res.json();
-  return JSON.parse(j.choices?.[0]?.message?.content || '{}');
+  return parseJson(j.choices?.[0]?.message?.content);
 }
 
 export async function analyzeWithLLM({ state, setup, rule, lastUtterance, langGuess, confidence }) {
@@ -77,7 +117,23 @@ export async function analyzeWithLLM({ state, setup, rule, lastUtterance, langGu
   return out;
 }
 
-export async function translate(text, lang) {
+export async function translate(text, lang, from = 'en') {
+  if (llmProvider() === 'sarvam') {
+    const res = await fetch('https://api.sarvam.ai/translate', {
+      method: 'POST',
+      headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        input: text.slice(0, 1900),
+        source_language_code: LANGS[from]?.sarvam || 'en-IN',
+        target_language_code: LANGS[lang]?.sarvam || 'hi-IN',
+        model: 'sarvam-translate:v1',
+        speaker_gender: 'Female',
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) throw new Error(`Sarvam translate ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()).translated_text;
+  }
   const name = LANGS[lang]?.en || lang;
   const out = await chat(
     [

@@ -18,14 +18,15 @@ flowchart LR
     SCH["Check-in scheduler"] --> DB
   end
   subgraph Cloud["External services (optional)"]
-    SARVAM["Sarvam AI<br/>STT + TTS"]
-    OPENAI["OpenAI<br/>reasoning + STT fallback"]
+    SARVAM["Sarvam AI<br/>STT saaras:v4 · TTS bulbul:v4-flash<br/>LLM sarvam-105b · Translate"]
+    OPENAI["OpenAI (optional)"]
   end
   FAM["/family dashboard<br/>(polls every 3 s)"] --> API
   C -- "/api/stt, /api/dialog/turn, /api/tts" --> API
   SP --> SARVAM
   SP --> OPENAI
-  AI --> OPENAI
+  AI --> SARVAM
+  AI -.-> OPENAI
 ```
 
 ## The stack and why each piece
@@ -36,9 +37,9 @@ flowchart LR
 | App shell | **PWA** (manifest + service worker) | Installable on Android like an app, works offline for the safety clip |
 | Backend | **Node.js + Express** | Same language as frontend; small, readable API |
 | Storage | **SQLite** (`better-sqlite3`) | A single file, no database server to set up. Perfect for a prototype |
-| Speech-to-text | **Sarvam** → OpenAI → browser | Sarvam is built for Indian languages and auto-detects the language |
-| Text-to-speech | **Sarvam** (`bulbul:v3`, voice `priya`) → browser speechSynthesis | Warm Indian female voice; browser voice as fallback |
-| Reasoning | **OpenAI** small fast model, strict JSON | Understands dialects and paraphrases that keyword rules miss |
+| Speech-to-text | **Sarvam `saaras:v4`** → `saarika:v2.5` → OpenAI → browser | Built for Indian languages, auto-detects the language, accepts scam key-terms (CBI, OTP…) |
+| Text-to-speech | **Sarvam `bulbul:v4-flash`**, voice `kavya_hi_conversational` → browser speechSynthesis | Natural conversational female voice that speaks all supported languages |
+| Reasoning | **Sarvam `sarvam-105b`** (JSON mode, thinking off) + **Sarvam Translate**; OpenAI optional | Understands dialects and paraphrases that rules miss; one key for everything |
 
 **Graceful degradation** is a core principle: every external service has a fallback, so the app still works (with less quality) when a key is missing or the network is bad.
 
