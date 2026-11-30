@@ -1,0 +1,19 @@
+name: CI (no secret keys)
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test            # acceptance tests T1-T9, edge cases, everyday calls (rules only)
+      - run: npm run build
+      - name: Boot the server with no keys and check the pages
+        run: |
+          PORT=3001 node server/index.js &
+          for i in $(seq 1 30); do curl -sf localhost:3001/api/config && break; sleep 1; done
+          for p in / /elder /family /family/setup /demo; do curl -sf -o /dev/null localhost:3001$p && echo "ok $p"; done

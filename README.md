@@ -2,24 +2,32 @@
 
 A voice-first scam guardian for elderly Indians. The elder tells **Saathi** what a suspicious caller said, in any Indian language. Saathi gives a spoken verdict with one action, and alerts the family.
 
-## Run it
+**Live demo:** _(link added at submission)_ · **Testing guide:** `/testing-guide.html` on the live link · **Pitch deck:** see submission
+
+## Quick start: no keys needed
 
 ```bash
+git clone https://github.com/rohitkamra/scaler-wisprflow-hackathon.git
+cd scaler-wisprflow-hackathon
 npm install
-cp .env.example .env        # optional: add SARVAM_API_KEY / OPENAI_API_KEY
-npm run phone               # build + API (:3001) + HTTPS server (:5173) for phones on your Wi-Fi
+npm start                    # builds the app and serves it on http://localhost:3001
 ```
+
+Open **http://localhost:3001/demo** (elder phone + family dashboard side by side). In the phone's debug box press **▶ Auto demo T1→T10**.
+Without keys it runs in free mode: Chrome's speech recognition, the browser's voice, and the rule engine. Every page and all acceptance tests work.
+`npm test` runs the acceptance tests (T1–T9, edge cases, everyday calls) with no keys. The same check runs on GitHub Actions.
+
+**Optional, for real Indian voices + AI:** `cp .env.example .env` and set `SARVAM_API_KEY`. Nothing else is required.
 
 | Where | URL |
 |---|---|
 | Laptop: side-by-side demo | http://localhost:3001/demo |
-| Elder phone (same Wi-Fi) | https://<your-LAN-IP>:5173/elder (accept the self-signed certificate warning once) |
-| Family dashboard | /family · setup at /family/setup |
-| Debug / judge mode | /elder?debug=1 (type transcripts, one-tap acceptance tests T1–T10) |
+| Elder screen / with debug box | /elder · /elder?debug=1 |
+| Family dashboard / setup | /family · /family/setup |
+| How to test (both sides) | /testing-guide.html |
+| Phone on the same Wi-Fi (HTTPS for the mic) | `npm run phone` → https://<LAN-IP>:5173/elder |
 
-Debug mode also has **▶ Auto demo T1→T10**. Other scripts: `npm run dev` (hot reload), `npm test` (acceptance tests T1–T9 + edge cases against the engine).
-
-Phones need HTTPS to use the microphone. If the self-signed certificate is a problem, run a tunnel such as `cloudflared tunnel --url http://localhost:3001` and open the URL it gives you.
+**Hosting:** `render.yaml` deploys it on Render's free plan (Dashboard → New → Blueprint). A public link is protected by a per-visitor rate limit and a daily cap on paid Sarvam calls (`SAATHI_DAILY_PAID_CALLS`); after the cap it keeps working in free mode.
 
 ## Providers (auto-selected from `.env`)
 
@@ -32,7 +40,7 @@ Phones need HTTPS to use the microphone. If the self-signed certificate is a pro
 ## How it is built
 
 - `config/redflags.json`: red-flag keywords and patterns (English, Devanagari, transliterations, Telugu, Tamil, Bengali and others), plus yes/no words.
-- `server/rules.js`: the exact rule table from the spec (URGENT > SCAM > SUSPICIOUS).
+- `server/rules.js`: red-flag matching; a hard floor from clear evidence + a soft judgement the AI can refine (fewer false alarms).
 - `server/dialog.js`: conversation engine (Flow A/B, follow-up questions, yes/no mode, noise, silence, confirmation, insisting, distress, scammer on the line, out of scope).
 - `shared/phrases.js`: every spoken line (hi/en/te/ta/mr/bn complete; gu/kn/ml/pa/or via Sarvam Translate).
 - `web/src/lib/elderController.js`: listen → think → speak loop, voice activity detection (1.5 s end of speech), barge-in, 4 s filler, 10 s / offline → cached safety clip, queued alerts.

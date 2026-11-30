@@ -1,0 +1,19 @@
+# One-click hosting on Render (free plan). Dashboard → New → Blueprint → pick this repo.
+# Add SARVAM_API_KEY in the Render dashboard (Environment) for real Indian voices + AI; without it the app runs in free mode.
+services:
+  - type: web
+    name: ruko-pehle-poocho
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run serve
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SAATHI_DAILY_PAID_CALLS
+        value: "1500"
+      - key: SAATHI_RATE_PER_MIN
+        value: "60"

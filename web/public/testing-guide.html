@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Saathi Testing Guide</title>
+<meta name="description" content="How to test Ruko, Pehle Poocho (Saathi): elder side and family side, in a real two-device setup." />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<style>
+  :root {
+    --bg: #fff7ed; --card: #ffffff; --ink: #1c1917; --muted: #57534e; --line: #e7e5e4;
+    --accent: #c2410c; --accent-soft: #ffedd5; --red: #b91c1c; --red-soft: #fee2e2; --amber: #b45309; --amber-soft: #fef3c7;
+    --green: #15803d; --green-soft: #dcfce7; --code: #f5f5f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1917; --card: #262220; --ink: #f5f5f4; --muted: #a8a29e; --line: #3f3a36;
+      --accent: #fb923c; --accent-soft: #431407; --red: #f87171; --red-soft: #450a0a; --amber: #fbbf24; --amber-soft: #422006;
+      --green: #4ade80; --green-soft: #052e16; --code: #33302d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1917; --card: #262220; --ink: #f5f5f4; --muted: #a8a29e; --line: #3f3a36;
+    --accent: #fb923c; --accent-soft: #431407; --red: #f87171; --red-soft: #450a0a; --amber: #fbbf24; --amber-soft: #422006;
+    --green: #4ade80; --green-soft: #052e16; --code: #33302d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 6px 0 8px; }
+  h2 { font-size: 22px; margin: 40px 0 10px; }
+  h3 { font-size: 17px; margin: 22px 0 6px; }
+  p, li { color: var(--ink); }
+  .muted { color: var(--muted); }
+  .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  a { color: var(--accent); }
+  .btn { display: inline-block; padding: 10px 14px; border-radius: 12px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; margin: 4px 6px 4px 0; }
+  .btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  code, kbd { background: var(--code); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
+  .say { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-top: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-top: 0; }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 10px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .scam { background: var(--red-soft); color: var(--red); }
+  .susp { background: var(--amber-soft); color: var(--amber); }
+  .ok { background: var(--green-soft); color: var(--green); }
+  .info { background: var(--accent-soft); color: var(--accent); }
+  ol.steps > li { margin: 6px 0; }
+  .check { list-style: none; padding-left: 0; }
+  .check li { padding-left: 30px; position: relative; margin: 6px 0; }
+  .check li::before { content: ""; position: absolute; left: 2px; top: 4px; width: 16px; height: 16px; border: 2px solid var(--muted); border-radius: 4px; }
+  .note { border-left: 4px solid var(--accent); padding: 10px 14px; background: var(--accent-soft); border-radius: 0 12px 12px 0; }
+  .two { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+  .side h3 { margin-top: 0; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Saathi · Ruko, Pehle Poocho · Testing guide</div>
+  <h1>How to test it: elder side and family side</h1>
+  <p class="muted">An elder speaks (any Indian language) about a suspicious call. Saathi asks 2–3 short questions, speaks a verdict with the reason and one action, and alerts the family dashboard within 3 seconds. This page tells you exactly what to say and what you should see.</p>
+  <p>
+    <a class="btn" href="/demo">Open the side-by-side demo</a>
+    <a class="btn alt" href="/elder">Elder screen</a>
+    <a class="btn alt" href="/elder?debug=1">Elder screen + debug box</a>
+    <a class="btn alt" href="/family">Family dashboard</a>
+    <a class="btn alt" href="/family/setup">Setup</a>
+  </p>
+
+  <h2>1. Pick a way to test</h2>
+  <div class="grid">
+    <div class="card"><h3>A · 2 minutes, laptop only</h3><p>Open <a href="/demo">/demo</a>. In the phone's debug box press <b>▶ Auto demo T1→T10</b> and watch the elder screen and the dashboard together. No microphone needed.</p></div>
+    <div class="card"><h3>B · Laptop, with your voice</h3><p>Open <a href="/demo">/demo</a> in Chrome, allow the microphone, tap the big mic and speak the lines from the table below.</p></div>
+    <div class="card"><h3>C · Real setup, two devices (recommended)</h3><p>Phone in your hand = the elder. Laptop or a second phone = the family member. Steps in section 2.</p></div>
+  </div>
+
+  <h2>2. Real two-device setup</h2>
+  <div class="two">
+    <div class="card side">
+      <h3>📱 Elder's phone</h3>
+      <ol class="steps">
+        <li>Open <code>/elder</code> on the live link in <b>Chrome (Android)</b> or Safari (iPhone).</li>
+        <li>Allow the microphone. Tap the mic once (browsers need one tap before audio).</li>
+        <li>Optional: browser menu → <b>Add to Home screen</b> gives a "Saathi" app icon.</li>
+        <li>Turn the volume up. Hold the phone 20–30 cm from your mouth.</li>
+        <li>Saathi greets you and listens automatically. Just talk; stop for 1.5 s and it answers.</li>
+      </ol>
+    </div>
+    <div class="card side">
+      <h3>💻 Family member (laptop or 2nd phone)</h3>
+      <ol class="steps">
+        <li>First time: open <code>/family/setup</code>. Enter the elder's name, how to address them (Papa ji / Amma), language, your name and phone. Tick consent. Save.</li>
+        <li>Open <code>/family</code> and keep it visible. It refreshes every 3 seconds.</li>
+        <li>Each alert shows the risk colour, the elder's words (+ English), red flags, a summary, a <b>Call</b> button, a WhatsApp-style preview and <b>What to do now</b>.</li>
+        <li>Press <b>Check in now</b> to make the elder's phone ring.</li>
+      </ol>
+    </div>
+  </div>
+  <p class="note">Tip: the microphone only works on <b>https://</b> links (or localhost). If the elder screen says the mic is blocked, allow it in the browser's site settings and tap the mic again.</p>
+
+  <h2>3. What to say and what you should see</h2>
+  <p class="muted">Speak naturally; exact words don't matter. In debug mode you can type them instead, or tap the matching chip (T1…T10).</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>#</th><th>Say on the elder phone</th><th>Expected on the phone</th><th>Expected on the dashboard</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td class="say" lang="hi">"एक आदमी बोल रहा है वो CBI से है, मेरे आधार से money laundering हुआ है, वीडियो कॉल पे रहना है और किसी को नहीं बताना।"</td><td><span class="pill scam">SCAM</span> immediately (overwhelming), red screen, Hindi voice, "Shall I call {family}?"</td><td>Red SCAM alert in ≤3 s</td></tr>
+      <tr><td>T2</td><td class="say">"Mujhe courier wale ka call aaya, bola parcel mein drugs hai, Mumbai police se baat karao." → then: "haan, paise bhejne ko bol rahe"</td><td>One follow-up question first, then <span class="pill scam">SCAM</span> with the reason</td><td>SCAM alert</td></tr>
+      <tr><td>T3</td><td class="say" lang="te">"బ్యాంక్ నుండి కాల్ వచ్చింది, OTP చెప్పమన్నారు." → then: "అవును, అకౌంట్ బ్లాక్ అవుతుందని చెప్పారు"</td><td>Question, then <span class="pill scam">SCAM</span>, spoken in <b>Telugu</b></td><td>SCAM alert, language Telugu</td></tr>
+      <tr><td>T4</td><td class="say">"My grandson called asking when I'm coming home for Diwali."</td><td><span class="pill ok">NO SIGNS</span> green, English, caution line. Never says "safe"</td><td>No alert</td></tr>
+      <tr><td>T5</td><td>Mumble / say "hmm" three times, or speak with a loud TV</td><td>"It's noisy…" twice, then <b>yes/no mode</b> with big हाँ / ना buttons</td><td>—</td></tr>
+      <tr><td>T6</td><td class="say">"Maine unko do lakh bhej diye."</td><td><span class="pill scam">URGENT</span> flashing red, "it's not your fault", <b>1930</b> button biggest, 3 numbered steps spoken + shown</td><td>URGENT alert with the official recovery checklist open</td></tr>
+      <tr><td>T7</td><td>Dashboard: <b>Check in now</b> → phone rings → tap Answer → say <span class="say" lang="hi">"नहीं, कोई नहीं।"</span></td><td>Warm closing line</td><td>"Check-in OK 4:12 pm"</td></tr>
+      <tr><td>T8</td><td class="say" lang="hi">"म्हारे फोन आयो, पुलिस वाळो बोल्यो कि पइसा भेजो।" → then: "हाँ, बोल्यो कि किसी ने मत बताजो"</td><td>Marwari understood; question, then <span class="pill scam">SCAM</span> in simple Hindi</td><td>SCAM alert</td></tr>
+      <tr><td>T9</td><td class="say">"Woh abhi bhi video call pe hain."</td><td>Immediately: "Hang up now…", no questions</td><td>SCAM alert</td></tr>
+      <tr><td>T10</td><td>Load the page once, then turn on <b>airplane mode</b> and tap the mic (or tick "simulate offline" in debug)</td><td>Offline safety message plays in the elder's language + call buttons</td><td>Alert arrives after reconnecting ("sent after reconnect")</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Everyday calls: these must NOT be called a scam</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>#</th><th>Say</th><th>Then answer</th><th>Expected</th></tr></thead>
+    <tbody>
+      <tr><td>N1</td><td class="say">"Bank se call aaya tha, FD renew karne ke baare mein bata rahe the"</td><td>"nahi, kuch nahi maanga" → "nahi"</td><td><span class="pill ok">NO SIGNS</span>, no alert</td></tr>
+      <tr><td>N2</td><td class="say">"Mere bete ka call aaya, bola usne paise transfer kar diye hain Diwali ke liye"</td><td>"nahi" → "nahi"</td><td><span class="pill ok">NO SIGNS</span> (not URGENT), no alert</td></tr>
+      <tr><td>N3</td><td class="say">"The bank called to confirm my new cheque book delivery."</td><td>"No, nothing like that." → "No."</td><td><span class="pill ok">NO SIGNS</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Real-life behaviour worth trying</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Situation</th><th>Do this</th><th>Expected</th></tr></thead>
+    <tbody>
+      <tr><td>Silence</td><td>Say nothing for 6 s, twice</td><td>"I'm listening…", then goes idle. If red flags were already heard → <span class="pill susp">SUSPICIOUS</span> alert to family</td></tr>
+      <tr><td>Hard of hearing</td><td>Say "kya? phir se bolo"</td><td>Repeats the last line, a little slower</td></tr>
+      <tr><td>Elder insists</td><td>After a SCAM verdict say "par unhone FIR dikhaya, asli police hai" (up to 3 times)</td><td>"No digital arrest in Indian law…" at most twice, then only offers to call family</td></tr>
+      <tr><td>Distress</td><td>"Mujhe bahut dar lag raha hai, police wale paise maang rahe hain"</td><td>Very short calm reassurance + alert</td></tr>
+      <tr><td>Interrupt Saathi</td><td>Start talking while Saathi speaks (or tap the mic)</td><td>Saathi stops and listens (barge-in)</td></tr>
+      <tr><td>Call family</td><td>After a SCAM verdict say "haan"</td><td>Phone dialer opens with the family number</td></tr>
+      <tr><td>Out of scope</td><td>"Aaj mausam kaisa rahega"</td><td>"I help with phone fraud…"</td></tr>
+      <tr><td>Other languages</td><td>Speak Tamil, Marathi, Bengali, Gujarati…</td><td>Language detected automatically; replies in that language</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>4. Sign-off checklist</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Elder side</h3>
+      <ul class="check">
+        <li>Starts listening by itself after the greeting</li>
+        <li>Asks 2–3 short questions before a non-emergency verdict</li>
+        <li>Full-screen colour verdict with the reason, at most 2 big buttons</li>
+        <li>Replies in the language I spoke (Hindi, Hinglish, English, Telugu…)</li>
+        <li>URGENT shows 1930 biggest and three steps</li>
+        <li>Check-in call rings and can be answered</li>
+        <li>Offline safety message plays without internet</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Family side</h3>
+      <ul class="check">
+        <li>Alert appears within ~3 s of the verdict</li>
+        <li>Shows the elder's words, English translation, red flags, summary</li>
+        <li>"What to do now": AI steps for this call + official Govt/RBI steps with links</li>
+        <li>WhatsApp-style preview reads correctly</li>
+        <li>Everyday calls (N1–N3) create no alert</li>
+        <li>Check-ins show OK / No answer / RISK with time</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>5. If something doesn't work</h2>
+  <div class="tablewrap">
+  <table>
+    <tbody>
+      <tr><td><b>No sound</b></td><td>Tap the mic once (autoplay rule), check the volume / silent switch.</td></tr>
+      <tr><td><b>Mic blocked</b></td><td>The link must be https. Allow the microphone in site settings, reload.</td></tr>
+      <tr><td><b>It keeps interrupting itself</b></td><td>Loud speaker echo: open <code>/elder?debug=1</code> and untick <b>barge-in</b>.</td></tr>
+      <tr><td><b>"Speech service unreachable"</b></td><td>Free mode depends on Chrome's speech service. Use Chrome, or the host must have a Sarvam key set.</td></tr>
+      <tr><td><b>Robotic voice</b></td><td>The host is in free mode (no Sarvam key, or the daily demo budget was used). Text and verdicts still work.</td></tr>
+      <tr><td><b>Weird old alerts</b></td><td>Dashboard footer → <b>reset demo data</b>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>6. What powers it</h2>
+  <p>Sarvam AI: speech-to-text <code>saaras:v4</code> (auto language detection), voice <code>bulbul:v4-flash</code> (Kavya), AI judgement <code>sarvam-105b-conversations</code>, translation <code>sarvam-translate:v1</code>. Rules run first and set a floor that the AI can never go below. Without a key it still runs (browser speech + rules).</p>
+  <p class="muted">Privacy: audio is never stored. Conversation text is saved only inside alerts sent to family, and only with consent. The public demo has a per-visitor rate limit and a daily cap on paid calls.</p>
+
+  <footer>Ruko, Pehle Poocho · Saathi prototype · <a href="/">Home</a> · <a href="https://github.com/rohitkamra/scaler-wisprflow-hackathon">Source on GitHub</a></footer>
+</main>
+</body>
+</html>

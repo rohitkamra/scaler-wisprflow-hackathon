@@ -30,10 +30,14 @@ export default function Home() {
           <Tile href="/family/setup" icon={<ShieldIcon className="h-7 w-7" />} title="One-time setup" body="Name, language, family contact, consent." />
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <a href="/demo" className="rounded-2xl bg-stone-900 p-5 text-white shadow-sm transition hover:bg-stone-800">
             <p className="text-lg font-bold">▶ Side-by-side demo</p>
             <p className="text-sm text-stone-300">Elder phone and family dashboard on one laptop screen, with the debug panel open.</p>
+          </a>
+          <a href="/testing-guide.html" className="rounded-2xl bg-saffron-100 p-5 shadow-sm ring-1 ring-saffron-200 transition hover:ring-saffron-400">
+            <p className="text-lg font-bold">📋 How to test it</p>
+            <p className="text-sm text-stone-600">What to say on the elder phone and what the family dashboard should show.</p>
           </a>
           <a href="/elder?debug=1" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 transition hover:ring-saffron-300">
             <p className="text-lg font-bold">Elder screen + debug box</p>
