@@ -1,11 +1,13 @@
 // Speech-to-text (Sarvam -> OpenAI fallback) and text-to-speech (Sarvam; browser fallback on client).
 import { LANGS } from '../shared/phrases.js';
 import { llmEnabled, llmModel, llmProvider } from './ai.js';
+import { takePaid, budgetInfo } from './budget.js';
 
 const sarvamKey = () => process.env.SARVAM_API_KEY;
 const openaiKey = () => process.env.OPENAI_API_KEY;
 
 export function providers() {
+  if (budgetInfo().exhausted) return { stt: 'browser', tts: 'browser', llm: false, llmProvider: null, llmModel: null, budgetExhausted: true };
   return {
     stt: sarvamKey() ? 'sarvam' : openaiKey() ? 'openai' : 'browser',
     tts: sarvamKey() ? 'sarvam' : 'browser',
@@ -72,6 +74,11 @@ async function openaiSTT(buf) {
 /** Audio is processed in memory only — never written to disk. */
 export async function transcribe(buf) {
   const errors = [];
+  if ((sarvamKey() || openaiKey()) && !takePaid('stt')) {
+    const e = new Error('Daily speech budget used up: switching to the browser\'s speech recognition');
+    e.status = 429;
+    throw e;
+  }
   if (sarvamKey()) {
     try { return await sarvamSTT(buf); } catch (e) { errors.push(e.message); }
   }
@@ -89,6 +96,7 @@ export async function synthesize(text, lang = 'hi', pace = 0.9) {
   if (!sarvamKey()) return null;
   const key = `${lang}|${pace}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
+  if (!takePaid('tts')) return null; // daily budget used: the browser voice takes over
   const body = {
     text,
     target_language_code: LANGS[lang]?.sarvam || 'hi-IN',

@@ -4,6 +4,7 @@ import { matchFlags, matchSignals, assess, reportFlags, RANK, maxRisk, REPORT_FL
 import { normalize, detectLanguage, scriptOf, yesNo, isNonsense, wordCount, SUPPORTED } from './text.js';
 import { localize, localizedLang } from './i18n.js';
 import { analyzeWithLLM, llmEnabled } from './ai.js';
+import { takePaid } from './budget.js';
 
 const Q_COVERS = { Q1: ['AUTHORITY', 'COURIER'], Q2: ['MONEY_REQUEST', 'CRED_REQUEST', 'REMOTE_APP'], Q3: ['ISOLATION'] };
 const Q_YES_FLAG = { Q1: 'AUTHORITY', Q2: 'MONEY_REQUEST', Q3: 'ISOLATION' };
@@ -284,7 +285,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
 
   // ---------------- AI (Step 2): judges the whole conversation, never below the rules' floor ----------------
   const emergency = A.floor === 'URGENT' || onLine;
-  if (llmEnabled() && !emergency) {
+  if (llmEnabled() && !emergency && takePaid('llm')) {
     try {
       llm = await analyzeWithLLM({ state: s, setup, rule: ruleResult, lastUtterance: raw, langGuess: s.lang, confidence: input.confidence });
       out.debug.llm = llm;

@@ -262,7 +262,16 @@ export class ElderController {
       if (heard.type === 'silence') input = { type: 'silence' };
       else if (heard.wav) {
         let st = { text: '' };
-        try { st = await api.stt(heard.wav, ctrl.signal); } catch (e) { if (e.offline || ctrl.signal.aborted) throw e; }
+        try { st = await api.stt(heard.wav, ctrl.signal); } catch (e) {
+          if (e.offline || ctrl.signal.aborted) throw e;
+          if (e.status === 429) {
+            // Daily Sarvam budget used up (public demo protection): continue with the browser's free speech services.
+            this.config.providers = { ...this.config.providers, stt: 'browser', tts: 'browser' };
+            this.speaker.tts = 'browser';
+            this.mic.close();
+            this.ui({ providers: this.config.providers, micError: null });
+          }
+        }
         input = { type: 'speech', text: st.text || '', lang: st.lang, confidence: st.confidence, lowVolume: heard.lowVolume };
         this.ui({ sttInfo: st.provider ? `${st.provider} · ${st.lang || '?'} · ${st.ms} ms` : 'stt failed' });
       } else {

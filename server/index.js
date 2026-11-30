@@ -12,10 +12,14 @@ import { transcribe, synthesize, providers } from './speech.js';
 import { localize, localizedLang } from './i18n.js';
 import { startScheduler, pendingCheckin, markNoAnswer, rescheduleToday } from './scheduler.js';
 import { RANK } from './rules.js';
+import { rateLimit, budgetInfo } from './budget.js';
 
 const app = express();
+app.set('trust proxy', true); // real visitor IPs behind a tunnel / host proxy (for the rate limit)
 const PORT = Number(process.env.PORT || 3001);
 app.use(express.json({ limit: '2mb' }));
+// Endpoints that can spend Sarvam credits get a per-visitor rate limit.
+app.use(['/api/stt', '/api/tts', '/api/dialog', '/api/setup'], rateLimit);
 
 const wrap = (fn) => (req, res) =>
   Promise.resolve(fn(req, res)).catch((e) => {
@@ -24,7 +28,7 @@ const wrap = (fn) => (req, res) =>
   });
 
 // ---------- config & setup ----------
-app.get('/api/config', (req, res) => res.json({ providers: providers(), setup: publicSetup(), rate: RATE }));
+app.get('/api/config', (req, res) => res.json({ providers: providers(), setup: publicSetup(), rate: RATE, budget: budgetInfo() }));
 
 app.get('/api/setup', (req, res) => res.json(publicSetup()));
 

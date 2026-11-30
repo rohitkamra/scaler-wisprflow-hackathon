@@ -1,6 +1,7 @@
 // Localise a Saathi line: template if we have one, else AI translation of the English line, else Hindi.
 import { PHRASES, fill } from '../shared/phrases.js';
 import { translate, llmEnabled } from './ai.js';
+import { takePaid } from './budget.js';
 
 const cache = new Map();
 
@@ -13,6 +14,7 @@ export async function localize(lang, key, vars = {}) {
     const ck = `${lang}|${key}|${JSON.stringify(vars)}`;
     if (cache.has(ck)) return cache.get(ck);
     try {
+      if (!takePaid('translate')) throw new Error('daily budget used');
       const out = await translate(fill(en, vars), lang);
       if (out) {
         cache.set(ck, out);
