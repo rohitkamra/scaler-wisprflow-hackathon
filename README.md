@@ -2,7 +2,7 @@
 
 A voice-first scam guardian for elderly Indians. The elder tells **Saathi** what a suspicious caller said, in any Indian language. Saathi gives a spoken verdict with one action, and alerts the family.
 
-**Live demo:** https://ruko-pehle-poocho.pages.dev · **Testing guide:** https://ruko-pehle-poocho.pages.dev/testing-guide.html · **Side-by-side demo:** https://ruko-pehle-poocho.pages.dev/demo
+**Live demo:** https://ruko-pehle-poocho.pages.dev · **Testing guide:** https://ruko-pehle-poocho.pages.dev/testing-guide.html · **Side-by-side demo:** https://ruko-pehle-poocho.pages.dev/demo · **Demo video (3 min):** https://youtu.be/W7fryebx3sA
 
 ## Quick start: no keys needed
 

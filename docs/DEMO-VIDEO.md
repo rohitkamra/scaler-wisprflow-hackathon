@@ -1,5 +1,7 @@
 # 3-minute YouTube demo: shot list
 
+**Published:** https://youtu.be/W7fryebx3sA (unlisted)
+
 **Setup before recording**
 - Laptop: open `https://ruko-pehle-poocho.pages.dev/demo` (elder phone on the left, family dashboard on the right). Press **reset demo data** in the dashboard footer.
 - Better: hold a real phone (`https://ruko-pehle-poocho.pages.dev/elder`) in front of the laptop camera and show the dashboard on the laptop screen.
