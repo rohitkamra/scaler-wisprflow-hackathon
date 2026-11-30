@@ -26,32 +26,39 @@ export default function Family() {
   const [data, setData] = useState({ alerts: [], checkins: [], upcoming: [], setup: null, providers: null });
   const [err, setErr] = useState(null);
   const [ringing, setRinging] = useState(false);
-  const seen = useRef(null);
   const [fresh, setFresh] = useState(new Set());
 
   useEffect(() => {
     let alive = true;
+    let latest = 0; // newest alert change we have; the server sends only what changed after it
+    let all = [];
     const load = async () => {
       try {
-        const [a, c, cfg] = await Promise.all([api.alerts(), api.checkins(), api.config()]);
+        const st = await api.familyState(latest);
         if (!alive) return;
-        const ids = new Set(a.alerts.map((x) => `${x.id}:${x.updated_at}`));
-        if (seen.current) {
-          const nu = [...ids].filter((k) => !seen.current.has(k)).map((k) => Number(k.split(':')[0]));
-          if (nu.length) { setFresh(new Set(nu)); beep(); setTimeout(() => setFresh(new Set()), 4000); }
+        if (st.total < all.length || (latest && st.latest < latest)) { latest = 0; all = []; return load(); } // demo data was reset
+        if (st.alerts.length) {
+          const byId = new Map(all.map((a) => [a.id, a]));
+          const changed = st.alerts.map((a) => a.id);
+          for (const a of st.alerts) byId.set(a.id, a);
+          all = [...byId.values()].sort((a, b) => b.created_at - a.created_at);
+          if (latest) { setFresh(new Set(changed)); beep(); setTimeout(() => setFresh(new Set()), 4000); }
+          latest = st.latest;
         }
-        seen.current = ids;
-        setData({ alerts: a.alerts, checkins: c.checkins, upcoming: c.upcoming, setup: cfg.setup, providers: cfg.providers });
+        setData({ alerts: all, checkins: st.checkins, upcoming: st.upcoming, setup: st.setup, providers: st.providers });
         setErr(null);
-        const urgent = a.alerts.filter((x) => x.risk === 'URGENT' && Date.now() - x.created_at < 3600_000).length;
+        const urgent = all.filter((x) => x.risk === 'URGENT' && Date.now() - x.created_at < 3600_000).length;
         document.title = urgent ? `(${urgent}) URGENT · Saathi Family` : 'Saathi Family';
       } catch {
         if (alive) setErr('Cannot reach the Saathi server. Retrying…');
       }
     };
     load();
-    const iv = setInterval(load, 3000); // poll every 3 s
-    return () => { alive = false; clearInterval(iv); };
+    // Poll every 3 s, but only while this tab is visible (protects the free-plan request allowance).
+    const iv = setInterval(() => document.visibilityState === 'visible' && load(), 3000);
+    const onVis = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onVis);
+    return () => { alive = false; clearInterval(iv); document.removeEventListener('visibilitychange', onVis); };
   }, []);
 
   const s = data.setup;

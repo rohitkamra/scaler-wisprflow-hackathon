@@ -27,7 +27,9 @@
 - [ ] iPhone Safari (autoplay, voices, mic permission).
 
 ### 3. Small gaps in the current build
-- [ ] **Public HTTPS link** for demos away from home Wi-Fi (Cloudflare Tunnel needs `brew install cloudflared`), or deploy to Render/Railway/Fly.io.
+- [x] **Public HTTPS link:** https://ruko-pehle-poocho.krazedance.workers.dev (Cloudflare Workers + D1, free plan, separate from other apps on the account).
+- [ ] Make the GitHub repo public (Settings → General → Danger zone → Change visibility).
+- [ ] Record and upload the 3-minute demo (`docs/DEMO-VIDEO.md`).
 - [ ] PWA icon is SVG only; add 192/512 px PNG icons for older Android launchers.
 - [ ] "Call [elder]" needs the elder's phone number, entered in Setup.
 - [ ] Family dashboard has no login. Anyone with the link can see alerts (fine for a demo, not for real use).

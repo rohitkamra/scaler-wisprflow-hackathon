@@ -2,6 +2,9 @@
 
 **Yes, it is built for phones.** The elder screen is mobile-first, and the app is a PWA, so it can be installed on the home screen like a normal app.
 
+## Easiest: the live link
+Open **https://ruko-pehle-poocho.krazedance.workers.dev/elder** on the phone (Chrome on Android) and **https://ruko-pehle-poocho.krazedance.workers.dev/family** on a laptop. Real HTTPS, so no certificate warning, and it works on mobile data. Install it with **Add to Home screen**.
+
 ## Option A: same Wi-Fi (works today)
 1. On the Mac: `npm run phone`. It prints a **Network** address like `https://192.168.29.64:5173/`.
 2. On the phone (same Wi-Fi), open `https://<that-address>/elder`.

@@ -19,8 +19,13 @@ export class Mic {
     if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {});
     return this.ctx;
   }
-  async open() {
-    if (this.stream) return;
+  open() {
+    if (this.stream) return Promise.resolve();
+    // One shared request: unlock() and listenTurn() may both ask for the mic at the same time.
+    this.opening ||= this._open().finally(() => { this.opening = null; });
+    return this.opening;
+  }
+  async _open() {
     const ctx = await this.ensureCtx();
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },

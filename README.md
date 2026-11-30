@@ -2,7 +2,7 @@
 
 A voice-first scam guardian for elderly Indians. The elder tells **Saathi** what a suspicious caller said, in any Indian language. Saathi gives a spoken verdict with one action, and alerts the family.
 
-**Live demo:** _(link added at submission)_ · **Testing guide:** `/testing-guide.html` on the live link · **Pitch deck:** see submission
+**Live demo:** https://ruko-pehle-poocho.krazedance.workers.dev · **Testing guide:** https://ruko-pehle-poocho.krazedance.workers.dev/testing-guide.html · **Side-by-side demo:** https://ruko-pehle-poocho.krazedance.workers.dev/demo
 
 ## Quick start: no keys needed
 
@@ -27,7 +27,7 @@ Without keys it runs in free mode: Chrome's speech recognition, the browser's vo
 | How to test (both sides) | /testing-guide.html |
 | Phone on the same Wi-Fi (HTTPS for the mic) | `npm run phone` → https://<LAN-IP>:5173/elder |
 
-**Hosting:** `render.yaml` deploys it on Render's free plan (Dashboard → New → Blueprint). A public link is protected by a per-visitor rate limit and a daily cap on paid Sarvam calls (`SAATHI_DAILY_PAID_CALLS`); after the cap it keeps working in free mode.
+**Hosting:** the live demo runs on **Cloudflare Workers** (static assets + D1 database + cron for check-ins): `npm run deploy:cf`, with the key stored as a secret (`npx wrangler secret put SARVAM_API_KEY`). The same code also runs as a plain Node server (`npm start`) and on Render (`render.yaml`). A public link is protected by a per-visitor rate limit and a daily cap on paid Sarvam calls (`SAATHI_DAILY_PAID_CALLS`); after the cap it keeps working in free mode. `npm run smoke -- <url>` checks a running deployment end to end.
 
 ## Providers (auto-selected from `.env`)
 

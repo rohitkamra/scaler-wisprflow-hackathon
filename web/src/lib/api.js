@@ -45,6 +45,7 @@ export const api = {
     return j;
   },
   alerts: () => req('GET', '/api/alerts'),
+  familyState: (since = 0) => req('GET', `/api/family/state?since=${since}`, undefined, { timeout: 8000 }),
   checkins: () => req('GET', '/api/checkins'),
   checkinNow: () => req('POST', '/api/checkin/now', {}),
   pending: () => req('GET', '/api/checkin/pending', undefined, { timeout: 4000 }),

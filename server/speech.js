@@ -1,13 +1,13 @@
 // Speech-to-text (Sarvam -> OpenAI fallback) and text-to-speech (Sarvam; browser fallback on client).
 import { LANGS } from '../shared/phrases.js';
 import { llmEnabled, llmModel, llmProvider } from './ai.js';
-import { takePaid, budgetInfo } from './budget.js';
+import { takePaid } from './budget.js';
 
 const sarvamKey = () => process.env.SARVAM_API_KEY;
 const openaiKey = () => process.env.OPENAI_API_KEY;
 
-export function providers() {
-  if (budgetInfo().exhausted) return { stt: 'browser', tts: 'browser', llm: false, llmProvider: null, llmModel: null, budgetExhausted: true };
+export function providers(exhausted = false) {
+  if (exhausted) return { stt: 'browser', tts: 'browser', llm: false, llmProvider: null, llmModel: null, budgetExhausted: true };
   return {
     stt: sarvamKey() ? 'sarvam' : openaiKey() ? 'openai' : 'browser',
     tts: sarvamKey() ? 'sarvam' : 'browser',
@@ -74,7 +74,7 @@ async function openaiSTT(buf) {
 /** Audio is processed in memory only — never written to disk. */
 export async function transcribe(buf) {
   const errors = [];
-  if ((sarvamKey() || openaiKey()) && !takePaid('stt')) {
+  if ((sarvamKey() || openaiKey()) && !(await takePaid('stt'))) {
     const e = new Error('Daily speech budget used up: switching to the browser\'s speech recognition');
     e.status = 429;
     throw e;
@@ -96,7 +96,7 @@ export async function synthesize(text, lang = 'hi', pace = 0.9) {
   if (!sarvamKey()) return null;
   const key = `${lang}|${pace}|${text}`;
   if (ttsCache.has(key)) return ttsCache.get(key);
-  if (!takePaid('tts')) return null; // daily budget used: the browser voice takes over
+  if (!(await takePaid('tts'))) return null; // daily budget used: the browser voice takes over
   const body = {
     text,
     target_language_code: LANGS[lang]?.sarvam || 'hi-IN',
@@ -119,4 +119,28 @@ export async function synthesize(text, lang = 'hi', pace = 0.9) {
   if (ttsCache.size > 300) ttsCache.delete(ttsCache.keys().next().value);
   ttsCache.set(key, out);
   return out;
+}
+
+/**
+ * Voice for the browser, passed straight through from Sarvam (no JSON re-encoding of the large audio on our side,
+ * which keeps Cloudflare's per-request CPU tiny). Returns a fetch Response with Sarvam's JSON ({audios: [...]}) or null.
+ */
+export async function synthesizeResponse(text, lang = 'hi', pace = 1) {
+  if (!sarvamKey()) return null;
+  if (!(await takePaid('tts'))) return null;
+  const res = await fetch('https://api.sarvam.ai/text-to-speech', {
+    method: 'POST',
+    headers: { 'api-subscription-key': sarvamKey(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text,
+      target_language_code: LANGS[lang]?.sarvam || 'hi-IN',
+      speaker: process.env.SARVAM_TTS_SPEAKER || 'kavya_hi_conversational',
+      model: process.env.SARVAM_TTS_MODEL || 'bulbul:v4-flash',
+      pace,
+      speech_sample_rate: 22050,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Sarvam TTS ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res;
 }

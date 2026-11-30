@@ -52,8 +52,9 @@ export class Speaker {
         });
         if (!r.ok) return null;
         const j = await r.json();
-        if (!j.audio) return null;
-        return `data:${j.mime || 'audio/wav'};base64,${j.audio}`;
+        const b64 = j.audio || j.audios?.[0]; // our JSON, or Sarvam's passed straight through
+        if (!b64) return null;
+        return `data:${j.mime || 'audio/wav'};base64,${b64}`;
       } catch {
         return null;
       }

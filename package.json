@@ -11,12 +11,17 @@
     "start": "vite build && node server/index.js",
     "serve": "node server/index.js",
     "test": "DISABLE_LLM=1 node scripts/test-dialog.js",
-    "phone": "vite build && concurrently -k -n api,https -c blue,green \"node server/index.js\" \"HTTPS=1 vite preview\""
+    "phone": "vite build && concurrently -k -n api,https -c blue,green \"node server/index.js\" \"HTTPS=1 vite preview\"",
+    "dev:cf": "vite build && wrangler dev",
+    "deploy:cf": "vite build && wrangler deploy",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "better-sqlite3": "^12.11.1",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "hono": "^4.13.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -26,7 +31,8 @@
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^9.2.5",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "wrangler": "^4.86.0"
   },
   "engines": {
     "node": ">=20.19"

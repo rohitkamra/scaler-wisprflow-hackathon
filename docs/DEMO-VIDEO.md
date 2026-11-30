@@ -1,8 +1,8 @@
 # 3-minute YouTube demo: shot list
 
 **Setup before recording**
-- Laptop: open `<live link>/demo` (elder phone on the left, family dashboard on the right). Press **reset demo data** in the dashboard footer.
-- Better: hold a real phone (`<live link>/elder`) in front of the laptop camera and show the dashboard on the laptop screen.
+- Laptop: open `https://ruko-pehle-poocho.krazedance.workers.dev/demo` (elder phone on the left, family dashboard on the right). Press **reset demo data** in the dashboard footer.
+- Better: hold a real phone (`https://ruko-pehle-poocho.krazedance.workers.dev/elder`) in front of the laptop camera and show the dashboard on the laptop screen.
 - Record with QuickTime (File → New Screen Recording, enable the microphone) or OBS. Phone screen: Android's built-in screen recorder with audio.
 - Upload to YouTube as **Unlisted**, title: *Ruko, Pehle Poocho: Saathi, a voice scam guardian for elders (demo)*.
 

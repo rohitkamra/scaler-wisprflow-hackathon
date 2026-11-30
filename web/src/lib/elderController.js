@@ -59,7 +59,8 @@ export class ElderController {
     this.flushQueue();
     this.onOnline = () => this.flushQueue();
     window.addEventListener('online', this.onOnline);
-    this.poll = setInterval(() => this.checkPending(), 3000);
+    // Listen for check-in calls every 3 s while the screen is visible (no polling from background tabs).
+    this.poll = setInterval(() => document.visibilityState === 'visible' && this.checkPending(), 3000);
   }
 
   /** Try to start without a tap. Browsers usually require one gesture first; then we wait for it. */
@@ -94,7 +95,8 @@ export class ElderController {
     unlockSounds();
     this.ui({ needsTap: false });
     if (this.usesRecorder) {
-      try { await this.mic.open(); } catch (e) { this.ui({ micError: micErrorText(e) }); }
+      // Ask for the mic in the background: never block typed input or the first tap on the permission prompt.
+      this.mic.open().catch((e) => this.ui({ micError: micErrorText(e) }));
     }
   }
 

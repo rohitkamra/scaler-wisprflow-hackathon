@@ -285,7 +285,7 @@ export async function dialogTurn({ state, input = {}, setup }) {
 
   // ---------------- AI (Step 2): judges the whole conversation, never below the rules' floor ----------------
   const emergency = A.floor === 'URGENT' || onLine;
-  if (llmEnabled() && !emergency && takePaid('llm')) {
+  if (llmEnabled() && !emergency && (await takePaid('llm'))) {
     try {
       llm = await analyzeWithLLM({ state: s, setup, rule: ruleResult, lastUtterance: raw, langGuess: s.lang, confidence: input.confidence });
       out.debug.llm = llm;

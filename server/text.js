@@ -1,7 +1,5 @@
 // Text helpers: normalisation, language detection, yes/no classification.
-import fs from 'fs';
-
-const cfg = JSON.parse(fs.readFileSync(new URL('../config/redflags.json', import.meta.url), 'utf8'));
+import cfg from '../config/redflags.json' with { type: 'json' };
 
 export const SUPPORTED = ['hi', 'en', 'te', 'ta', 'mr', 'bn', 'gu', 'kn', 'ml', 'pa', 'or'];
 
