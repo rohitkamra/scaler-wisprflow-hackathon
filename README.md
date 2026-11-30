@@ -2,7 +2,7 @@
 
 A voice-first scam guardian for elderly Indians. The elder tells **Saathi** what a suspicious caller said, in any Indian language. Saathi gives a spoken verdict with one action, and alerts the family.
 
-**Live demo:** https://ruko-pehle-poocho.krazedance.workers.dev · **Testing guide:** https://ruko-pehle-poocho.krazedance.workers.dev/testing-guide.html · **Side-by-side demo:** https://ruko-pehle-poocho.krazedance.workers.dev/demo
+**Live demo:** https://ruko-pehle-poocho.pages.dev · **Testing guide:** https://ruko-pehle-poocho.pages.dev/testing-guide.html · **Side-by-side demo:** https://ruko-pehle-poocho.pages.dev/demo
 
 ## Quick start: no keys needed
 
@@ -27,7 +27,7 @@ Without keys it runs in free mode: Chrome's speech recognition, the browser's vo
 | How to test (both sides) | /testing-guide.html |
 | Phone on the same Wi-Fi (HTTPS for the mic) | `npm run phone` → https://<LAN-IP>:5173/elder |
 
-**Hosting:** the live demo runs on **Cloudflare Workers** (static assets + D1 database + cron for check-ins): `npm run deploy:cf`, with the key stored as a secret (`npx wrangler secret put SARVAM_API_KEY`). The same code also runs as a plain Node server (`npm start`) and on Render (`render.yaml`). A public link is protected by a per-visitor rate limit and a daily cap on paid Sarvam calls (`SAATHI_DAILY_PAID_CALLS`); after the cap it keeps working in free mode. `npm run smoke -- <url>` checks a running deployment end to end.
+**Hosting:** the live demo runs on **Cloudflare Pages** (static assets + Pages Functions + D1 database): `npm run deploy:cf`, with the key stored as a secret (`npx wrangler pages secret put SARVAM_API_KEY --project-name ruko-pehle-poocho`). A plain Workers config is in `wrangler.worker.jsonc`. The same code also runs as a plain Node server (`npm start`) and on Render (`render.yaml`). A public link is protected by a per-visitor rate limit and a daily cap on paid Sarvam calls (`SAATHI_DAILY_PAID_CALLS`); after the cap it keeps working in free mode. `npm run smoke -- <url>` checks a running deployment end to end.
 
 ## Providers (auto-selected from `.env`)
 

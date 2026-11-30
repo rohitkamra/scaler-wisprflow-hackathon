@@ -99,14 +99,14 @@ The browser holds the conversation `state` (turns so far, flags found, questions
 **Why:** there are no sessions to manage or lose, it's easy to test (feed in a state, check what comes out), and it's easy to scale later. The trade-off is that the state travels over the network every turn. That's fine, because it's small.
 
 ## Where it runs
-| | Local / any Node host | Cloudflare (live demo) |
+| | Local / any Node host | Cloudflare Pages (live demo) |
 |---|---|---|
-| Entry | `server/index.js` (Hono on Node) | `worker/index.js` (Hono on Workers) |
+| Entry | `server/index.js` (Hono on Node) | `functions/api/[[path]].js` (Hono on Pages Functions; `worker/index.js` for plain Workers) |
 | API | `server/app.js`, shared | same file |
 | Database | SQLite file `data/saathi.db` (`server/db-node.js`) | D1 (`server/db-d1.js`) |
-| Frontend | `dist/` served by the Node server | Workers Static Assets (free, unlimited) |
-| Check-ins | 5-second interval | cron every 10 min + on each dashboard/elder poll |
-| Secrets | `.env` | `wrangler secret put SARVAM_API_KEY` |
+| Frontend | `dist/` served by the Node server | Pages static hosting (free, unlimited) |
+| Check-ins | 5-second interval | advance on each elder/dashboard poll (Workers version also has a cron) |
+| Secrets | `.env` | `wrangler pages secret put SARVAM_API_KEY` |
 
 ## Ports and processes
 

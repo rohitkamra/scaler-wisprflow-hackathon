@@ -1,16 +1,12 @@
-// Cloudflare Workers deployment: `npm run deploy:cf`
-// Secrets are never in this file: `npx wrangler secret put SARVAM_API_KEY`.
+// Cloudflare Pages deployment (link: <project>.pages.dev, no account name): `npm run deploy:cf`
+// Secrets are never in this file: `npx wrangler pages secret put SARVAM_API_KEY --project-name ruko-pehle-poocho`.
+// Alternative Workers deployment: wrangler.worker.jsonc (`npx wrangler deploy -c wrangler.worker.jsonc`).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ruko-pehle-poocho",
-  "main": "worker/index.js",
+  "pages_build_output_dir": "./dist",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -18,12 +14,9 @@
       "database_id": "3e02bde2-35c9-49e4-b39f-7f2a17bc8f54"
     }
   ],
-  // Check-in schedule safety net (check-ins also advance whenever a screen polls).
-  "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "SAATHI_DAILY_PAID_CALLS": "1500",
     "SAATHI_RATE_PER_MIN": "60",
     "SAATHI_TZ_OFFSET_MIN": "330"
-  },
-  "observability": { "enabled": true }
+  }
 }

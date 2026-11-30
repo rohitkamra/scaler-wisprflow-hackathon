@@ -27,7 +27,7 @@
 - [ ] iPhone Safari (autoplay, voices, mic permission).
 
 ### 3. Small gaps in the current build
-- [x] **Public HTTPS link:** https://ruko-pehle-poocho.krazedance.workers.dev (Cloudflare Workers + D1, free plan, separate from other apps on the account).
+- [x] **Public HTTPS link:** https://ruko-pehle-poocho.pages.dev (Cloudflare Pages + D1, free plan, separate from other apps on the account; no account name in the link).
 - [ ] Make the GitHub repo public (Settings → General → Danger zone → Change visibility).
 - [ ] Record and upload the 3-minute demo (`docs/DEMO-VIDEO.md`).
 - [ ] PWA icon is SVG only; add 192/512 px PNG icons for older Android launchers.
