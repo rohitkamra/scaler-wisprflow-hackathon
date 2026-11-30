@@ -8,11 +8,10 @@
     "dev": "concurrently -k -n api,web -c blue,magenta \"node --watch server/index.js\" \"vite\"",
     "dev:https": "HTTPS=1 npm run dev",
     "build": "vite build",
-    "start": "node server/index.js",
+    "start": "vite build && node server/index.js",
     "serve": "node server/index.js",
     "test": "DISABLE_LLM=1 node scripts/test-dialog.js",
-    "phone": "vite build && concurrently -k -n api,https -c blue,green \"node server/index.js\" \"HTTPS=1 vite preview\"",
-    "postinstall": "vite build"
+    "phone": "vite build && concurrently -k -n api,https -c blue,green \"node server/index.js\" \"HTTPS=1 vite preview\""
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
